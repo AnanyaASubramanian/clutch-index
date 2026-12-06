@@ -481,7 +481,7 @@ def player_pages(
             "seasons": sorted(season_rows.values(), key=lambda r: (r["season"], r["role"])),
             "knockout_matches": log_rows,
             "best_moments": moments,
-            "teams": list(dict.fromkeys(games.sort_values("match_date").team))[::-1],
+            "teams": list(dict.fromkeys(games.sort_values("match_date", ascending=False).team)),
         }
     return pages
 

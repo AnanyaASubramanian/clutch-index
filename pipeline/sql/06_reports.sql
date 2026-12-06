@@ -55,7 +55,7 @@ select
 from player_innings pi
 join players p using (player_id)
 group by all
-order by playoff_innings desc, elimination_innings desc, p.player_name;
+order by playoff_innings desc, elimination_innings desc, p.player_name, p.player_id, pi.role;
 
 -- Match counts by competition and stage. 'elimination' is a subset of 'playoff'.
 create or replace view report_match_counts as

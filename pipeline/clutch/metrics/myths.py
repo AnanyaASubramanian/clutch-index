@@ -203,8 +203,8 @@ def death_myth(phase: pd.DataFrame) -> dict:
             "reference": None,
             "categories": list(PHASES.values()),
             "series": [
-                {"name": "Knockouts", "values": [round(rates[p], 4) for p in PHASES]},
-                {"name": "League games", "values": [round(table[False][p], 4) for p in PHASES]},
+                {"name": "Knockouts", "values": [round(rates[p], 6) for p in PHASES]},
+                {"name": "League games", "values": [round(table[False][p], 6) for p in PHASES]},
             ],
         },
     }

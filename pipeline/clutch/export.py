@@ -417,7 +417,7 @@ def player_pages(
         """
         select * from player_match
         where player_id in (select unnest(?::varchar[]))
-        order by match_date, match_id
+        order by match_date, match_id, innings_no, role
         """,
         [ids],
     ).df()

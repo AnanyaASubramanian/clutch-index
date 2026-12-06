@@ -4,6 +4,7 @@
     players.json           every player with a knockout innings: index, quadrant, splits
     players/<id>.json      one Clutch Card: the above plus seasons, knockout log, moments
     moments.json           the biggest knockout swings, with full win-probability curves
+    myths.json             results for claims tested against the match data
 
 All win probabilities in exports are rounded to 3-4 decimals; nothing here is computed
 on the site, so the site and the reports always agree.
@@ -484,6 +485,24 @@ def player_pages(
     return pages
 
 
+def build_myths(con: duckdb.DuckDBPyConnection) -> list[dict]:
+    query = (config.SQL_DIR / "myths" / "chasing.sql").read_text()
+    rows = con.execute(query).fetchall()
+    if not rows:
+        return []
+    return [
+        {
+            "id": "chasing",
+            "claim": "Chasing is easier in knockouts.",
+            "verdict": "IT’S COMPLICATED",
+            "groups": [
+                {"stage": stage, "matches": matches, "chase_wins": wins}
+                for stage, matches, wins in rows
+            ],
+        }
+    ]
+
+
 # --- Top level --------------------------------------------------------------------
 
 
@@ -528,6 +547,7 @@ def export_all(
         write_json(out_dir / "players" / f"{s['id']}.json", detail)
     write_json(out_dir / "moments.json", build_moments(con, matches))
     write_json(out_dir / "meta.json", build_meta(con, index, meta_extra))
+    write_json(out_dir / "myths.json", build_myths(con))
     log.info("Wrote %d player files to %s", len(summaries), out_dir)
 
 

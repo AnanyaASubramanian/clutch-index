@@ -8,14 +8,16 @@ delivery could swing a match (*leverage*). Each player then gets credit for the
 **Win Probability Added (WPA)** they produce. Comparing a player's WPA in ordinary games
 with their WPA in knockouts, in both the IPL and ICC tournaments, gives the Clutch Index.
 
-> 🚧 Work in progress. Phases 1–3 (IPL data pipeline, win-probability model, and the
-> Clutch Index with its JSON export) are complete. The Dashboard is ready for design review.
+> 🚧 Work in progress. The IPL version is complete: pipeline, win-probability model,
+> Clutch Index and the website. ICC tournaments come next (Phase 6).
+>
+> **Live site:** https://ananyaasubramanian.github.io/clutch-index/
 
 ## How it works
 
 ```
 Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► WPA & Clutch Index ──► static JSON ──► static site
-   pipeline/data/raw   pipeline/sql      pipeline/clutch/model     pipeline/clutch/metrics    site/data         (Phase 4–5)
+   pipeline/data/raw   pipeline/sql      pipeline/clutch/model     pipeline/clutch/metrics    site/data         site/
 ```
 
 | Folder | What's in it |
@@ -26,7 +28,7 @@ Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► 
 | `pipeline/clutch/model/` | Win-probability models, validation and report figures |
 | `pipeline/clutch/metrics/`, `pipeline/sql/metrics/` | Leverage, WPA credit, the Clutch Index and its robustness check |
 | `pipeline/reports/` | Data-quality reports, the [model validation write-up](pipeline/reports/model/README.md) and the [Clutch Index write-up](pipeline/reports/clutch/README.md) |
-| `site/` | Static site: HTML, CSS and vanilla JS, D3 from a CDN, deployed to GitHub Pages. `site/data/` holds the JSON from `make export` (committed, because GitHub Pages can't run the pipeline). The Dashboard uses the committed exports |
+| `site/` | Static site: HTML, CSS and vanilla JS, D3 from a CDN, deployed to GitHub Pages. `site/data/` holds the JSON from `make export` (committed, because GitHub Pages can't run the pipeline) |
 
 ## Data
 
@@ -118,10 +120,10 @@ higher). Details, parameters and limitations are in the
 
 ## Running locally
 
-Run `make serve` and open [the local Dashboard](http://127.0.0.1:8000/#/).
-The Dashboard uses the checked-in JSON, so you can preview it without retraining
-or downloading the raw data. The [design reference](design/mockup.html) is a standalone
-HTML file you can open beside the Dashboard. Hosted link pending GitHub Pages deployment.
+Run `make serve` and open [the local site](http://127.0.0.1:8000/#/).
+It uses the checked-in JSON, so you can preview it without retraining or downloading
+the raw data. The [design reference](design/mockup.html) is a standalone HTML file you
+can open beside it.
 
 The pipeline requires Python 3.11+.
 
@@ -138,6 +140,7 @@ make export      # leverage, WPA, Clutch Index, robustness check; writes site/da
 make build-data  # download, build, model and export, end to end
 make test        # run the pytest suite
 make lint        # ruff lint + format check
+make og          # re-render the link-preview image (needs Google Chrome)
 ```
 
 Explore the database with the DuckDB CLI or Python:
@@ -146,11 +149,32 @@ Explore the database with the DuckDB CLI or Python:
 select stage_label, count(*) from matches where competition = 'IPL' group by 1;
 ```
 
+## The site
+
+| Page | What it shows |
+|---|---|
+| Dashboard | Clutch vs Choke chart, leaderboard, a Clutch Card, the season's biggest swing |
+| Player Cards | Every player with a playoff innings; each has a shareable Clutch Card |
+| Big Moments | The biggest single balls and overs in IPL playoffs, and each season's biggest over |
+| Myth Busters | Big-game claims tested against the data ([how verdicts are set](pipeline/clutch/metrics/myths.py)) |
+| Method | Plain-language notes on the model, WPA, the index and its limits |
+
+### Deploying
+
+Every push to `main` that touches `site/` publishes it to GitHub Pages
+([workflow](.github/workflows/pages.yml)). There's no build step: the site is static
+files, and its data is the committed `site/data/`. To update the numbers, run
+`make export` and commit `site/data/`. One-time setup: in the repository's
+**Settings → Pages**, set **Source** to **GitHub Actions**.
+
+The link-preview image `site/og-image.png` is rendered from
+[`design/og-image.html`](design/og-image.html) with `make og`.
+
 ## Roadmap
 
 - [x] **Phase 1:** Data download, parsing, DuckDB, stage tagging (IPL)
 - [x] **Phase 2:** Win-probability model and calibration
 - [x] **Phase 3:** Leverage, WPA, Clutch Index, JSON export
-- [ ] **Phase 4:** Website: Dashboard and player pages
-- [ ] **Phase 5:** Moments, Myths, Methodology, Open Graph images, deployment
+- [x] **Phase 4:** Website: Dashboard and player pages
+- [x] **Phase 5:** Moments, Myths, Methodology, Open Graph image, deployment
 - [ ] **Phase 6:** ICC / T20I data and IPL vs International comparisons

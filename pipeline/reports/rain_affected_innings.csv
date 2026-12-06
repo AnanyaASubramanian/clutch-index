@@ -1,0 +1,67 @@
+match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,scope_rule,scheduled_balls,target_runs,scope_from_legal_ball,override_note,balls_in_scope,balls_total
+336010,2008-05-08,IPL,League,Kolkata Knight Riders v Royal Challengers Bangalore,,1,reduced_before_start,96,,0,,98,98
+336010,2008-05-08,IPL,League,Kolkata Knight Riders v Royal Challengers Bangalore,,2,reduced_before_start,96,130,0,,99,99
+336022,2008-05-17,IPL,League,Delhi Daredevils v Kings XI Punjab,D/L,1,revision_point_unknown,,,,,0,73
+336022,2008-05-17,IPL,League,Delhi Daredevils v Kings XI Punjab,D/L,2,revision_point_unknown,,,,,0,50
+336025,2008-05-18,IPL,League,Kolkata Knight Riders v Chennai Super Kings,D/L,1,first_innings_unaffected,120,,0,,124,124
+336025,2008-05-18,IPL,League,Kolkata Knight Riders v Chennai Super Kings,D/L,2,revision_point_unknown,,,,,0,51
+336012,2008-05-28,IPL,League,Royal Challengers Bangalore v Mumbai Indians,,1,reduced_before_start,108,,0,,115,115
+336012,2008-05-28,IPL,League,Royal Challengers Bangalore v Mumbai Indians,,2,reduced_before_start,108,123,0,,102,102
+392183,2009-04-19,IPL,League,Delhi Daredevils v Kings XI Punjab,D/L,1,revision_point_unknown,,,,,0,76
+392183,2009-04-19,IPL,League,Delhi Daredevils v Kings XI Punjab,D/L,2,revision_point_unknown,,,,,0,32
+392186,2009-04-21,IPL,League,Kings XI Punjab v Kolkata Knight Riders,D/L,1,first_innings_unaffected,120,,0,,127,127
+392186,2009-04-21,IPL,League,Kings XI Punjab v Kolkata Knight Riders,D/L,2,revision_point_unknown,,,,,0,60
+392214,2009-05-07,IPL,League,Chennai Super Kings v Kings XI Punjab,D/L,1,revision_point_unknown,,,,,0,109
+392214,2009-05-07,IPL,League,Chennai Super Kings v Kings XI Punjab,D/L,2,chase_target_set_before_start,108,187,0,,111,111
+501215,2011-04-18,IPL,League,Kochi Tuskers Kerala v Chennai Super Kings,D/L,1,revision_point_unknown,,,,,0,104
+501215,2011-04-18,IPL,League,Kochi Tuskers Kerala v Chennai Super Kings,D/L,2,chase_target_set_before_start,102,135,0,,92,92
+501245,2011-05-07,IPL,League,Kolkata Knight Riders v Chennai Super Kings,D/L,1,first_innings_unaffected,120,,0,,123,123
+501245,2011-05-07,IPL,League,Kolkata Knight Riders v Chennai Super Kings,D/L,2,revision_point_unknown,,,,,0,63
+501255,2011-05-14,IPL,League,Royal Challengers Bangalore v Kolkata Knight Riders,D/L,1,revision_point_unknown,,,,,0,80
+501255,2011-05-14,IPL,League,Royal Challengers Bangalore v Kolkata Knight Riders,D/L,2,chase_target_set_before_start,78,102,0,,79,79
+548307,2012-04-05,IPL,League,Kolkata Knight Riders v Delhi Daredevils,,1,reduced_before_start,72,,0,,74,74
+548307,2012-04-05,IPL,League,Kolkata Knight Riders v Delhi Daredevils,,2,reduced_before_start,72,98,0,,68,68
+598068,2013-05-18,IPL,League,Royal Challengers Bangalore v Chennai Super Kings,,1,reduced_before_start,48,,0,,50,50
+598068,2013-05-18,IPL,League,Royal Challengers Bangalore v Chennai Super Kings,,2,reduced_before_start,48,107,0,,50,50
+733971,2014-05-02,IPL,League,Chennai Super Kings v Kolkata Knight Riders,,1,reduced_before_start,102,,0,,103,103
+733971,2014-05-02,IPL,League,Chennai Super Kings v Kolkata Knight Riders,,2,reduced_before_start,102,149,0,,103,103
+733993,2014-05-10,IPL,League,Delhi Daredevils v Sunrisers Hyderabad,D/L,1,first_innings_unaffected,120,,0,,121,121
+733993,2014-05-10,IPL,League,Delhi Daredevils v Sunrisers Hyderabad,D/L,2,revision_point_unknown,,,,,0,30
+829743,2015-04-22,IPL,League,Sunrisers Hyderabad v Kolkata Knight Riders,D/L,1,first_innings_unaffected,120,,0,,122,122
+829743,2015-04-22,IPL,League,Sunrisers Hyderabad v Kolkata Knight Riders,D/L,2,revision_point_unknown,,,,,0,74
+829771,2015-05-02,IPL,League,Royal Challengers Bangalore v Kolkata Knight Riders,,1,reduced_before_start,60,,0,,65,65
+829771,2015-05-02,IPL,League,Royal Challengers Bangalore v Kolkata Knight Riders,,2,reduced_before_start,60,112,0,,62,62
+829803,2015-05-13,IPL,League,Kings XI Punjab v Royal Challengers Bangalore,,1,reduced_before_start,60,,0,,63,63
+829803,2015-05-13,IPL,League,Kings XI Punjab v Royal Challengers Bangalore,,2,reduced_before_start,60,107,0,,63,63
+829807,2015-05-15,IPL,League,Sunrisers Hyderabad v Royal Challengers Bangalore,D/L,1,revision_point_unknown,,,,,0,70
+829807,2015-05-15,IPL,League,Sunrisers Hyderabad v Royal Challengers Bangalore,D/L,2,revision_point_unknown,,,,,0,36
+980943,2016-04-26,IPL,League,Sunrisers Hyderabad v Rising Pune Supergiants,D/L,1,first_innings_unaffected,120,,0,,123,123
+980943,2016-04-26,IPL,League,Sunrisers Hyderabad v Rising Pune Supergiants,D/L,2,revision_point_unknown,,,,,0,73
+980989,2016-05-14,IPL,League,Kolkata Knight Riders v Rising Pune Supergiants,D/L,1,revision_point_unknown,,,,,0,108
+980989,2016-05-14,IPL,League,Kolkata Knight Riders v Rising Pune Supergiants,D/L,2,revision_point_unknown,,,,,0,34
+980997,2016-05-17,IPL,League,Rising Pune Supergiants v Delhi Daredevils,D/L,1,first_innings_unaffected,120,,0,,122,122
+980997,2016-05-17,IPL,League,Rising Pune Supergiants v Delhi Daredevils,D/L,2,revision_point_unknown,,,,,0,71
+980999,2016-05-18,IPL,League,Royal Challengers Bangalore v Kings XI Punjab,D/L,1,revision_point_unknown,,,,,0,97
+980999,2016-05-18,IPL,League,Royal Challengers Bangalore v Kings XI Punjab,D/L,2,revision_point_unknown,,,,,0,89
+1082648,2017-05-17,IPL,Eliminator,Sunrisers Hyderabad v Kolkata Knight Riders,D/L,1,first_innings_unaffected,120,,0,,122,122
+1082648,2017-05-17,IPL,Eliminator,Sunrisers Hyderabad v Kolkata Knight Riders,D/L,2,revision_point_from_seed,36,48,0,IPL 2017 Eliminator. Rain fell at the innings break; KKR's chase began with the revised target of 48 off 6 overs.,35,35
+1136566,2018-04-11,IPL,League,Rajasthan Royals v Delhi Daredevils,D/L,1,revision_point_unknown,,,,,0,109
+1136566,2018-04-11,IPL,League,Rajasthan Royals v Delhi Daredevils,D/L,2,revision_point_unknown,,,,,0,37
+1136578,2018-04-21,IPL,League,Kolkata Knight Riders v Kings XI Punjab,D/L,1,first_innings_unaffected,120,,0,,128,128
+1136578,2018-04-21,IPL,League,Kolkata Knight Riders v Kings XI Punjab,D/L,2,revision_point_unknown,,,,,0,69
+1136592,2018-05-02,IPL,League,Delhi Daredevils v Rajasthan Royals,D/L,1,revision_point_unknown,,,,,0,109
+1136592,2018-05-02,IPL,League,Delhi Daredevils v Rajasthan Royals,D/L,2,revision_point_unknown,,,,,0,75
+1359476,2023-04-01,IPL,League,Punjab Kings v Kolkata Knight Riders,D/L,1,first_innings_unaffected,120,,0,,123,123
+1359476,2023-04-01,IPL,League,Punjab Kings v Kolkata Knight Riders,D/L,2,revision_point_unknown,,,,,0,99
+1370353,2023-05-29,IPL,Final,Gujarat Titans v Chennai Super Kings,D/L,1,first_innings_unaffected,120,,0,,122,122
+1370353,2023-05-29,IPL,Final,Gujarat Titans v Chennai Super Kings,D/L,2,revision_point_from_seed,90,171,3,IPL 2023 Final. Rain stopped play after 0.3 overs of the CSK chase (4/0); target revised to 171 off 15 overs.,91,94
+1426298,2024-05-11,IPL,League,Kolkata Knight Riders v Mumbai Indians,,1,reduced_before_start,96,,0,,99,99
+1426298,2024-05-11,IPL,League,Kolkata Knight Riders v Mumbai Indians,,2,reduced_before_start,96,158,0,,102,102
+1473471,2025-04-18,IPL,League,Royal Challengers Bengaluru v Punjab Kings,,1,reduced_before_start,84,,0,,85,85
+1473471,2025-04-18,IPL,League,Royal Challengers Bengaluru v Punjab Kings,,2,reduced_before_start,84,96,0,,75,75
+1473493,2025-05-06,IPL,League,Mumbai Indians v Gujarat Titans,D/L,1,first_innings_unaffected,120,,0,,121,121
+1473493,2025-05-06,IPL,League,Mumbai Indians v Gujarat Titans,D/L,2,revision_point_unknown,,,,,0,123
+1527686,2026-04-07,IPL,League,Rajasthan Royals v Mumbai Indians,,1,reduced_before_start,66,,0,,72,72
+1527686,2026-04-07,IPL,League,Rajasthan Royals v Mumbai Indians,,2,reduced_before_start,66,151,0,,72,72
+1529293,2026-05-07,IPL,League,Lucknow Super Giants v Royal Challengers Bengaluru,D/L,1,revision_point_unknown,,,,,0,119
+1529293,2026-05-07,IPL,League,Lucknow Super Giants v Royal Challengers Bengaluru,D/L,2,chase_target_set_before_start,114,213,0,,122,122

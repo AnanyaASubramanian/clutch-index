@@ -8,13 +8,13 @@ delivery could swing a match (*leverage*). Each player then gets credit for the
 **Win Probability Added (WPA)** they produce. Comparing a player's WPA in ordinary games
 with their WPA in knockouts, in both the IPL and ICC tournaments, gives the Clutch Index.
 
-> 🚧 Work in progress. Phase 1 (data pipeline for the IPL) is complete.
+> 🚧 Work in progress. Phases 1–2 (IPL data pipeline and win-probability model) are complete.
 
 ## How it works
 
 ```
 Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► WPA & Clutch Index ──► static JSON ──► Next.js site
-   pipeline/data/raw   pipeline/sql      (Phase 2)                 (Phase 3)          web/public/data   (Phase 4–5)
+   pipeline/data/raw   pipeline/sql      pipeline/clutch/model         (Phase 3)          web/public/data   (Phase 4–5)
 ```
 
 | Folder | What's in it |
@@ -22,7 +22,8 @@ Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► 
 | `pipeline/` | Python + DuckDB. Downloads the data, builds clean tables, trains models, exports JSON |
 | `pipeline/sql/` | The transformations, as numbered SQL files run in order |
 | `pipeline/seeds/` | Hand-maintained reference tables: stage mapping and rain-revision points ([details](pipeline/seeds/README.md)) |
-| `pipeline/reports/` | Data-quality reports written on every build |
+| `pipeline/clutch/model/` | Win-probability models, validation and report figures |
+| `pipeline/reports/` | Data-quality reports and the [model validation write-up](pipeline/reports/model/README.md) |
 | `web/` | Next.js static site *(coming in Phase 4)* |
 
 ## Data
@@ -73,6 +74,28 @@ a chase the target, that applied when it was bowled.**
 - `dl_affected` is set on both `matches` and `balls`, so rain-rule games can be dropped
   with a single filter.
 
+## Win probability
+
+Every ball gets a win probability before and after it is bowled. In plain terms:
+
+- **Chase:** a logistic regression on runs needed, balls left, wickets in hand, and
+  required and current run rates, with a few shape terms and a small calibration for the
+  start and the final overs of a chase.
+- **First innings:** forecast the final total (a range, not a single number), then ask the
+  chase model how often each total gets chased down. The two innings join up exactly at
+  the break.
+- **Era-adjusted runs:** scoring has risen from about 160 to about 195 per innings since the
+  early 2010s, so runs are rescaled to a common scale, like adjusting prices for inflation.
+- **Context-neutral by design:** the model doesn't know the teams, venue or players, so
+  WPA credits what a player did relative to an average side in the same situation.
+
+Tested on seasons the model never saw (2025–26), with leave-one-season-out checks
+for every playoff game and close death-overs chase. Full details, results and the
+models that didn't make the cut are in the
+[model write-up](pipeline/reports/model/README.md).
+
+![Win probability through famous close finishes](pipeline/reports/model/wp_curves.png)
+
 ## Running locally
 
 Requires Python 3.11+.
@@ -82,10 +105,12 @@ Requires Python 3.11+.
 > in Applications (e.g. `/Applications/Python 3.11/`) once, then try again.
 
 ```bash
-make data    # download Cricsheet data and build pipeline/data/clutch.duckdb
-make db      # rebuild the database from already-downloaded files (offline)
-make test    # run the pytest suite
-make lint    # ruff lint + format check
+make data        # download Cricsheet data and build pipeline/data/clutch.duckdb
+make db          # rebuild the database from already-downloaded files (offline)
+make model       # train and validate the win-probability models (~5 min)
+make build-data  # everything above, end to end
+make test        # run the pytest suite
+make lint        # ruff lint + format check
 ```
 
 Explore the database with the DuckDB CLI or Python:
@@ -97,7 +122,7 @@ select stage_label, count(*) from matches where competition = 'IPL' group by 1;
 ## Roadmap
 
 - [x] **Phase 1:** Data download, parsing, DuckDB, stage tagging (IPL)
-- [ ] **Phase 2:** Win-probability model and calibration
+- [x] **Phase 2:** Win-probability model and calibration
 - [ ] **Phase 3:** Leverage, WPA, Clutch Index, JSON export
 - [ ] **Phase 4:** Website: Dashboard and player pages
 - [ ] **Phase 5:** Moments, Myths, Methodology, Open Graph images, deployment

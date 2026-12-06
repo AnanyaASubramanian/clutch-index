@@ -8,15 +8,18 @@ __pycache__/
 # Pipeline data (re-created by `make data`)
 pipeline/data/
 
-# Web
-web/node_modules/
-web/.next/
-web/out/
-web/.vercel/
-*.tsbuildinfo
-next-env.d.ts
-
 # OS / editors
 .DS_Store
 .vscode/
 .idea/
+
+# Never commit: databases, model binaries, raw data, secrets (also caught by
+# pipeline/data/ above; these cover copies made anywhere else)
+*.duckdb
+*.duckdb.wal
+*.pkl
+*.joblib
+node_modules/
+.env
+.env.*
+*.pem

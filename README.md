@@ -8,13 +8,14 @@ delivery could swing a match (*leverage*). Each player then gets credit for the
 **Win Probability Added (WPA)** they produce. Comparing a player's WPA in ordinary games
 with their WPA in knockouts, in both the IPL and ICC tournaments, gives the Clutch Index.
 
-> 🚧 Work in progress. Phases 1–2 (IPL data pipeline and win-probability model) are complete.
+> 🚧 Work in progress. Phases 1–3 (IPL data pipeline, win-probability model, and the
+> Clutch Index with its JSON export) are complete. The site comes next.
 
 ## How it works
 
 ```
-Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► WPA & Clutch Index ──► static JSON ──► Next.js site
-   pipeline/data/raw   pipeline/sql      pipeline/clutch/model         (Phase 3)          web/public/data   (Phase 4–5)
+Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► WPA & Clutch Index ──► static JSON ──► static site
+   pipeline/data/raw   pipeline/sql      pipeline/clutch/model     pipeline/clutch/metrics    site/data         (Phase 4–5)
 ```
 
 | Folder | What's in it |
@@ -23,8 +24,9 @@ Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► 
 | `pipeline/sql/` | The transformations, as numbered SQL files run in order |
 | `pipeline/seeds/` | Hand-maintained reference tables: stage mapping and rain-revision points ([details](pipeline/seeds/README.md)) |
 | `pipeline/clutch/model/` | Win-probability models, validation and report figures |
-| `pipeline/reports/` | Data-quality reports and the [model validation write-up](pipeline/reports/model/README.md) |
-| `web/` | Next.js static site *(coming in Phase 4)* |
+| `pipeline/clutch/metrics/`, `pipeline/sql/metrics/` | Leverage, WPA credit, the Clutch Index and its robustness check |
+| `pipeline/reports/` | Data-quality reports, the [model validation write-up](pipeline/reports/model/README.md) and the [Clutch Index write-up](pipeline/reports/clutch/README.md) |
+| `site/` | Static site: HTML, CSS and vanilla JS, D3 from a CDN, deployed to GitHub Pages. `site/data/` holds the JSON from `make export` (committed, because GitHub Pages can't run the pipeline). Pages come in Phase 4 |
 
 ## Data
 
@@ -96,6 +98,24 @@ models that didn't make the cut are in the
 
 ![Win probability through famous close finishes](pipeline/reports/model/wp_curves.png)
 
+## The Clutch Index
+
+- **Leverage:** how much a ball *could* swing the match before it is bowled, scaled so an
+  average ball is 1.0.
+- **WPA:** each ball's change in win probability goes to the striker (or the batter who
+  was out) and, with the sign flipped, to the bowler.
+- **Clutch Index:** a player's WPA per knockout innings, blended toward average when the
+  sample is small (credibility weighting), on a 0–100 scale where 50 is average. Each
+  index comes with a range from resampling the knockout matches, because a knockout
+  record is only a handful of games.
+- **Quadrants:** knockout vs league performance: Big-Game Hunter, Rises to the Occasion,
+  Flat-Track Bully, Quiet in Big Games.
+
+A robustness check rebuilds the whole index from a model that never saw the season it is
+scoring. The two versions share the same top 25 in every view (rank correlation 0.99 or
+higher). Details, parameters and limitations are in the
+[Clutch Index write-up](pipeline/reports/clutch/README.md).
+
 ## Running locally
 
 Requires Python 3.11+.
@@ -108,7 +128,8 @@ Requires Python 3.11+.
 make data        # download Cricsheet data and build pipeline/data/clutch.duckdb
 make db          # rebuild the database from already-downloaded files (offline)
 make model       # train and validate the win-probability models (~5 min)
-make build-data  # everything above, end to end
+make export      # leverage, WPA, Clutch Index, robustness check; writes site/data/
+make build-data  # download, build, model and export, end to end
 make test        # run the pytest suite
 make lint        # ruff lint + format check
 ```
@@ -123,7 +144,7 @@ select stage_label, count(*) from matches where competition = 'IPL' group by 1;
 
 - [x] **Phase 1:** Data download, parsing, DuckDB, stage tagging (IPL)
 - [x] **Phase 2:** Win-probability model and calibration
-- [ ] **Phase 3:** Leverage, WPA, Clutch Index, JSON export
+- [x] **Phase 3:** Leverage, WPA, Clutch Index, JSON export
 - [ ] **Phase 4:** Website: Dashboard and player pages
 - [ ] **Phase 5:** Moments, Myths, Methodology, Open Graph images, deployment
 - [ ] **Phase 6:** ICC / T20I data and IPL vs International comparisons

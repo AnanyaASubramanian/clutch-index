@@ -6,7 +6,7 @@ VENV    := .venv
 PY      := $(abspath $(VENV))/bin/python
 PIPE    := cd pipeline &&
 
-.PHONY: help setup data db model export build-data test lint format clean serve
+.PHONY: help setup data db model export build-data test lint format clean serve og
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -39,6 +39,12 @@ PORT ?= 8000
 
 serve: ## Serve the static site locally
 	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1 --directory site
+
+CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+
+og: ## Render the link-preview image (site/og-image.png) from design/og-image.html with headless Chrome
+	"$(CHROME)" --headless=new --disable-gpu --hide-scrollbars --window-size=1200,630 \
+		--virtual-time-budget=5000 --screenshot=$(abspath site/og-image.png) "file://$(abspath design/og-image.html)"
 
 lint: setup ## Lint and format-check pipeline code
 	$(PIPE) $(PY) -m ruff check . && $(PY) -m ruff format --check .

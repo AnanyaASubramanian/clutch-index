@@ -33,6 +33,7 @@ from clutch.metrics.clutch_index import (
     QUADRANT_LABELS,
     IndexResult,
 )
+from clutch.metrics.myths import build_myths
 
 log = logging.getLogger(__name__)
 
@@ -483,24 +484,6 @@ def player_pages(
             "teams": list(dict.fromkeys(games.sort_values("match_date").team))[::-1],
         }
     return pages
-
-
-def build_myths(con: duckdb.DuckDBPyConnection) -> list[dict]:
-    query = (config.SQL_DIR / "myths" / "chasing.sql").read_text()
-    rows = con.execute(query).fetchall()
-    if not rows:
-        return []
-    return [
-        {
-            "id": "chasing",
-            "claim": "Chasing is easier in knockouts.",
-            "verdict": "IT’S COMPLICATED",
-            "groups": [
-                {"stage": stage, "matches": matches, "chase_wins": wins}
-                for stage, matches, wins in rows
-            ],
-        }
-    ]
 
 
 # --- Top level --------------------------------------------------------------------

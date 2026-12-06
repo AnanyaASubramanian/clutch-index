@@ -56,3 +56,59 @@ from player_innings pi
 join players p using (player_id)
 group by all
 order by playoff_innings desc, elimination_innings desc, p.player_name;
+
+-- Match counts by competition and stage. 'elimination' is a subset of 'playoff'.
+create or replace view report_match_counts as
+select
+    competition,
+    count(*)                                                      as matches,
+    count(*) filter (where is_excluded)                           as excluded_no_result,
+    count(*) filter (where not is_excluded and stage = 'league')  as league,
+    count(*) filter (where not is_excluded and stage = 'playoff') as playoff,
+    count(*) filter (where not is_excluded and is_elimination)    as elimination,
+    count(*) filter (where not is_excluded and stage = 'third_place') as third_place,
+    count(*) filter (where stage is null)                         as unclassified,
+    min(match_date)                                               as first_match,
+    max(match_date)                                               as last_match
+from matches
+group by all
+order by competition;
+
+-- What happened to each shortened match: every in-scope ball kept, some, or none.
+create or replace view report_rain_outcomes as
+with per_match as (
+    select
+        m.match_id,
+        m.competition,
+        case when m.dl_affected then 'rain rule (D/L)' else 'reduced before start' end as kind,
+        count(*) filter (where b.in_wp_scope)                    as kept,
+        count(*) filter (where not b.is_super_over)              as regulation
+    from matches m
+    join balls b using (match_id)
+    where (m.dl_affected or m.overs_reduced) and not m.is_excluded
+    group by all
+)
+select
+    competition,
+    kind,
+    count(*)                                                   as matches,
+    count(*) filter (where kept = regulation)                  as fully_kept,
+    count(*) filter (where kept > 0 and kept < regulation)     as partly_kept,
+    count(*) filter (where kept = 0)                           as dropped,
+    sum(kept)                                                  as balls_kept,
+    sum(regulation - kept)                                     as balls_dropped
+from per_match
+group by all
+order by competition, kind;
+
+-- Players clearing each minimum-sample threshold.
+create or replace view report_sample_thresholds as
+with t(min_innings) as (values (4), (6), (8), (10))
+select
+    s.role,
+    t.min_innings,
+    count(*) filter (where s.playoff_innings >= t.min_innings)     as all_playoffs,
+    count(*) filter (where s.elimination_innings >= t.min_innings) as elimination_only
+from report_knockout_sample_sizes s, t
+group by all
+order by s.role, t.min_innings;

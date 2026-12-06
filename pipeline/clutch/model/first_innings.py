@@ -5,9 +5,11 @@ on two unknowns: what they will finish on, and how hard that total will be to ch
 
 ProjectedScoreModel answers them in that order:
   1. Forecast the runs still to come: a central estimate plus a spread, from balls
-     left, wickets in hand, scoring rate so far and the era.
+     left, wickets in hand, scoring rate so far and the era. Both are smooth
+     scoring-rate models (see RateModel), so a dot ball always lowers the forecast.
   2. Turn that forecast into a range of plausible final totals (41 evenly spaced
-     quantiles of the forecast distribution).
+     quantiles of the forecast distribution, whose shape changes smoothly with the
+     balls left).
   3. For each total, ask the chase model how often a side starting a chase of
      total + 1 wins, and average.
 
@@ -27,8 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, PoissonRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -45,19 +46,10 @@ from clutch.model.features import (
 )
 
 MAX_TOTAL = 400
-# Forecast errors are shaped differently early and late in an innings, so their
-# quantiles are estimated separately for these balls-remaining ranges.
-BALL_BUCKETS = np.array([30, 80])
-
-REGRESSOR_PARAMS = {
-    "learning_rate": 0.05,
-    "max_iter": 300,
-    "max_leaf_nodes": 31,
-    "min_samples_leaf": 200,
-    "l2_regularization": 1.0,
-    "early_stopping": False,
-    "random_state": 0,
-}
+# Forecast errors are shaped differently early and late in an innings. Their quantiles
+# are estimated within these balls-remaining ranges, then interpolated between the
+# ranges' average balls remaining, so the shape never jumps from one ball to the next.
+BALL_EDGES = np.array([0, 12, 24, 42, 66, 90, 400])
 
 
 ChasePredictor = Callable[[pd.DataFrame], np.ndarray]
@@ -105,6 +97,67 @@ def chase_start_wp(
     return wp[:, 0] if squeeze else wp
 
 
+def rate_terms(X: pd.DataFrame) -> np.ndarray:
+    """Smooth terms in balls left, wickets in hand and (if present) the run rate so far."""
+    log_balls = np.log(X.balls_remaining.to_numpy(float).clip(min=1))
+    wickets = X.wickets_in_hand.to_numpy(float)
+    log_wickets = np.log1p(wickets)
+    rate = X.current_rate.to_numpy(float) if "current_rate" in X else np.zeros(len(X))
+    return np.column_stack(
+        [
+            log_balls,
+            wickets,
+            wickets**2,
+            log_wickets,
+            log_balls * wickets,
+            log_balls * log_wickets,
+            rate,
+            rate * log_balls,
+            rate * wickets,
+        ]
+    )
+
+
+class RateModel:
+    """Runs still to come = balls left x expected runs per ball.
+
+    Runs per ball is a Poisson regression (log link) on a handful of smooth terms.
+    Compared with gradient-boosted trees, which forecast in steps, this
+    changes gradually from ball to ball. With trees, a ball that crossed a step could
+    move win probability by more than the ball itself did, and in the first innings
+    about 1 dot ball in 7 *raised* the batting side's chances.
+
+    With monotone_wickets=True, the forecast never rises when a wicket falls: the
+    prediction for w wickets in hand is the highest prediction at w or fewer. Without
+    this the polynomial in wickets bent the wrong way at 10 in hand, so after a fast
+    start, losing the first wicket *raised* the forecast (and win probability) slightly.
+    """
+
+    def __init__(self, monotone_wickets: bool = False) -> None:
+        self.monotone_wickets = monotone_wickets
+
+    def fit(self, X: pd.DataFrame, y: np.ndarray) -> RateModel:
+        balls = X.balls_remaining.to_numpy(float).clip(min=1)
+        T = rate_terms(X)
+        self.center, self.scale = T.mean(axis=0), T.std(axis=0) + 1e-9
+        self.model = PoissonRegressor(alpha=1e-6, max_iter=3000)
+        self.model.fit((T - self.center) / self.scale, np.asarray(y) / balls, sample_weight=balls)
+        return self
+
+    def _predict(self, X: pd.DataFrame) -> np.ndarray:
+        balls = X.balls_remaining.to_numpy(float).clip(min=1)
+        return self.model.predict((rate_terms(X) - self.center) / self.scale) * balls
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        if not self.monotone_wickets:
+            return self._predict(X)
+        wickets = X.wickets_in_hand.to_numpy(float)
+        best = np.full(len(X), -np.inf)
+        for k in range(int(wickets.max(initial=0)) + 1):
+            best = np.maximum(best, self._predict(X.assign(wickets_in_hand=np.minimum(wickets, k))))
+        return best
+
+
 @dataclass
 class ProjectedScoreModel:
     chase: ChaseModel
@@ -114,12 +167,8 @@ class ProjectedScoreModel:
     def __post_init__(self) -> None:
         self.spec = FIRST_INNINGS
         self.spread_spec = FIRST_INNINGS_SPREAD
-        self.mean_model = HistGradientBoostingRegressor(
-            **REGRESSOR_PARAMS, monotonic_cst=list(self.spec.monotonic)
-        )
-        self.spread_model = HistGradientBoostingRegressor(
-            **REGRESSOR_PARAMS, monotonic_cst=list(self.spread_spec.monotonic)
-        )
+        self.mean_model = RateModel(monotone_wickets=True)
+        self.spread_model = RateModel()
 
     # Both models work in era-adjusted runs (see features.py).
     def _mean_and_scale(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
@@ -138,19 +187,28 @@ class ProjectedScoreModel:
         self.spread_model.fit(model_matrix(X, self.spread_spec, self.use_era), np.abs(resid))
         _, scale = self._mean_and_scale(X)
         z = resid / scale
-        bucket = np.searchsorted(BALL_BUCKETS, X.balls_remaining.to_numpy(), side="left")
+        balls = X.balls_remaining.to_numpy(float)
         probs = (np.arange(self.n_quantiles) + 0.5) / self.n_quantiles
-        self.z_quantiles = np.vstack(
-            [np.quantile(z[bucket == b], probs) for b in range(len(BALL_BUCKETS) + 1)]
-        )
+        ranges = [
+            (balls > lo) & (balls <= hi)
+            for lo, hi in zip(BALL_EDGES[:-1], BALL_EDGES[1:], strict=True)
+        ]
+        ranges = [r for r in ranges if r.any()]
+        self.z_balls = np.array([balls[r].mean() for r in ranges])
+        self.z_quantiles = np.vstack([np.quantile(z[r], probs) for r in ranges])
         return self
+
+    def z_at(self, balls_remaining: np.ndarray) -> np.ndarray:
+        """(n, n_quantiles) forecast-error quantiles, interpolated by balls remaining."""
+        return np.column_stack(
+            [np.interp(balls_remaining, self.z_balls, q) for q in self.z_quantiles.T]
+        )
 
     def projected_totals(self, df: pd.DataFrame, when: str = "before") -> np.ndarray:
         """(n, n_quantiles) array of plausible final totals for each state."""
         X = first_innings_states(df, when)
         mean, scale = self._mean_and_scale(X)
-        bucket = np.searchsorted(BALL_BUCKETS, X.balls_remaining.to_numpy(), side="left")
-        z = self.z_quantiles[bucket]
+        z = self.z_at(X.balls_remaining.to_numpy(float))
         to_real = 1.0 / era_scale(X.era_par, self.use_era)
         still_to_come = np.maximum(mean[:, None] + scale[:, None] * z, 0.0) * to_real[:, None]
         return df[f"score_{when}"].to_numpy(dtype=float)[:, None] + still_to_come

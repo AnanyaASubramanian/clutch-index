@@ -29,10 +29,13 @@ class WinProbability:
             p = self.calibration.apply(
                 p, states.balls_remaining.to_numpy(), states.balls_bowled.to_numpy()
             )
-        return p
+        # With scores level the chasing side can do no worse than a tie (0.5). The model
+        # only breaks this on the last ball with one wicket left (it said 31%), which
+        # handed a dot ball a fake +19-point swing up to the tie.
+        level = states.runs_needed.to_numpy() <= 1
+        return np.where(level, np.maximum(p, 0.5), p)
 
-    def first_innings(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-        before = self.first.predict(df, "before", self.chase_wp)
+    def first_innings_after(self, df: pd.DataFrame) -> np.ndarray:
         after = self.first.predict(df, "after", self.chase_wp)
         # After the last ball the total is known: the batting side's chance is exactly
         # 1 minus the chasing side's chance at the start of the chase.
@@ -45,10 +48,9 @@ class WinProbability:
                 end.era_par.to_numpy(),
                 end.scheduled_balls.to_numpy(),
             )
-        return before, after
+        return after
 
-    def second_innings(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-        before = self.chase_wp(chase_states_before(df))
+    def second_innings_after(self, df: pd.DataFrame) -> np.ndarray:
         after = self.chase_wp(chase_states_after(df))
         # After the last ball of a chase the result is known (1 win, 0 loss, 0.5 tie),
         # unless rain ended the chase early: then the result came from a rain-rule
@@ -60,7 +62,22 @@ class WinProbability:
         )
         decided = (df.is_last_ball & ~(df.dl_affected & unfinished)).to_numpy()
         after[decided] = df.label.to_numpy()[decided]
-        return before, after
+        return after
+
+    def first_innings(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        return self.first.predict(df, "before", self.chase_wp), self.first_innings_after(df)
+
+    def second_innings(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        return self.chase_wp(chase_states_before(df)), self.second_innings_after(df)
+
+    def after(self, df: pd.DataFrame) -> np.ndarray:
+        """Win probability after each row's ball only (used for hypothetical outcomes)."""
+        out = np.empty(len(df))
+        for innings_no, fn in ((1, self.first_innings_after), (2, self.second_innings_after)):
+            mask = (df.innings_no == innings_no).to_numpy()
+            if mask.any():
+                out[mask] = fn(df[mask])
+        return out
 
     def predict(self, df: pd.DataFrame) -> pd.DataFrame:
         """wp_before / wp_after for the batting team, aligned with ``df``'s index."""

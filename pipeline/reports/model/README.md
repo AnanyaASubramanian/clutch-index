@@ -36,12 +36,18 @@ run-based feature is converted into *era-adjusted runs*, like adjusting prices f
 The era average uses only matches played on **earlier dates**, so no model ever sees a
 result from the day it is predicting.
 
-**Model.** Logistic regression on those features, plus four shape terms (log of balls
-left, log of runs needed, a wickets × balls "resources" term, and an interaction). These
-let a simple, transparent model bend where a chase becomes nonlinear. An additional
-**"chase not yet started"** term lets the state before the first ball have its own
-baseline. Without it the model was about 2 points too generous to chasing sides at the
-start of the chase.
+**Model.** Logistic regression on those features, plus five shape terms: log of balls
+left, log of runs needed, a wickets × balls "resources" term, log runs × log balls, and log
+of wickets in hand. These let a simple, transparent model bend where a chase becomes
+nonlinear. We also tried letting wickets interact with runs and balls. That fit slightly
+better, but in some states it made losing a wicket *raise* the chasing side's chances, so
+it was dropped.
+
+A **"start of chase"** term fades out over the first dozen balls (its weight halves about
+every 8 balls). Chases start more slowly than the run rate they need, and without this
+term the model overstated the chasing side's chances by 3.4 points on the first ball and
+2.7 on the second. Because the term fades smoothly, it never creates a jump from one ball
+to the next.
 
 **Phase calibration.** Out of season, the model was too confident in the last two overs:
 when it said 89%, chasing sides won about 80%. Wides, no-balls, free hits and all-out
@@ -51,8 +57,23 @@ sudden switch would create a fake WPA swing on the ball where it kicked in. It i
 out-of-season predictions and evaluated with nested leave-one-season-out, so it's never
 scored on data it was fit to.
 
-**Checks built into the tests:** more runs needed never raises the chasing side's chances,
-and more balls or more wickets never lowers them.
+**Scores level.** When one run would tie the match, the chasing side can do no worse than
+a tie, so their win probability is never below 50%. Before this floor was added, the model
+put a level-scores last ball at 31%, and a dot ball there showed up as a fake +0.19 swing.
+
+**Checks built into the tests**, on a grid of about 100,000 chase states:
+
+- more runs needed never raises the chasing side's chances;
+- more wickets in hand never lowers them;
+- more balls left never lowers them, from the 36th ball of the chase onward.
+
+The balls check starts at ball 36 because of the start-of-chase term. A grid that holds
+the run rate fixed can show a side that has scored at par for 20 balls slightly better off
+(by up to 0.4 points) than one that hasn't started, despite one fewer ball left. That's a
+property of the grid, not of real play. A second test uses 20,000 real game states and
+checks that a dot ball never helps the batting side, a wicket always hurts more than a
+dot, and a four always helps more than a dot. On all 292,606 states, a wicket never
+leaves the batting side better off than a dot ball.
 
 ## First innings (the projected-score approach)
 
@@ -61,8 +82,10 @@ the chance of winning depends on two unknowns: **what the batting side will fini
 and **how hard that total will be to chase**. The model answers them in that order:
 
 1. **Forecast the runs still to come**: a central estimate plus a spread, from balls left,
-   wickets in hand, the scoring rate so far and the era. Gradient-boosted regressors, in
-   era-adjusted runs.
+   wickets in hand, the scoring rate so far and the era, in era-adjusted runs. Both are
+   smooth scoring-rate models (Poisson regression of runs per ball). Losing a wicket never
+   raises the forecast: the forecast with *w* wickets in hand is capped at the best
+   forecast for *w* or fewer.
 2. **Turn the forecast into a range of plausible final totals**: 41 evenly spaced
    possibilities from the forecast distribution. The shape of the spread is estimated
    separately for early, middle and late stages of the innings.
@@ -80,11 +103,17 @@ Two consequences:
   bias above mattered: it was pulling every first-innings probability about 3 points
   against the side batting first.
 
+**Why not gradient boosting for the forecast?** An earlier version forecast the runs to
+come with gradient-boosted trees. Trees forecast in steps, and a ball that crossed a step
+could move win probability by more than the ball itself did. About 1 first-innings dot ball
+in 7 *raised* the batting side's chances. The smooth rate models removed that, and they also
+scored better on 2025–26 (Brier 0.211 vs 0.212).
+
 We also tried a simpler baseline: logistic regression straight from first-innings state
-to the result. On 2025–26 the two tie (Brier 0.212 each). We keep the projected-score model
-because it makes the innings break seamless and handles shortened matches naturally (a
-16-over game is simply a forecast over fewer balls). Out of season it's also very well
-calibrated: average calibration error 0.013.
+to the result. On 2025–26 the projected-score model is slightly better (Brier 0.211 vs
+0.212). We keep it because it makes the innings break seamless and handles shortened
+matches naturally (a 16-over game is simply a forecast over fewer balls). Out of season
+it's also very well calibrated: average calibration error 0.012.
 
 ## How we tested it (and avoided leakage)
 
@@ -112,8 +141,8 @@ three.
 |---|---|---|---|
 | Logistic regression | 0.113 | 0.436 | 0.502 |
 | Gradient boosting, monotonic constraints | 0.115 | 0.445 | 0.520 |
-| Logistic + shape terms | 0.112 | 0.433 | 0.499 |
-| **Logistic + shape terms + phase calibration** (production) | n/a | **0.433** | **0.499** |
+| Logistic + shape terms | 0.112 | 0.432 | 0.500 |
+| **Logistic + shape terms + phase calibration** (production) | n/a | **0.432** | **0.498** |
 
 ("Close chases" means the last 5 overs while needing 6–15 runs an over: 13,826 balls from
 804 matches.)
@@ -122,10 +151,10 @@ three.
 
 | | Brier | Calibration error |
 |---|---|---|
-| Chase, without era adjustment | 0.137 | 0.064 |
-| Chase, **with** era adjustment | **0.129** | **0.024** |
-| 1st innings, without era adjustment | 0.226 | 0.069 |
-| 1st innings, **with** era adjustment | **0.217** | **0.023** |
+| Chase, without era adjustment | 0.137 | 0.065 |
+| Chase, **with** era adjustment | **0.128** | **0.023** |
+| 1st innings, without era adjustment | 0.225 | 0.057 |
+| 1st innings, **with** era adjustment | **0.217** | **0.022** |
 
 Without the adjustment, a pre-2023 model badly underrates modern chasers: when it says
 25%, they win about 36%.
@@ -135,10 +164,12 @@ Without the adjustment, a pre-2023 model badly underrates modern chasers: when i
 | Subset | Matches | Brier | Calibration error |
 |---|---|---|---|
 | Chase, all balls | 1,217 | 0.139 | 0.007 |
-| Chase, close finishes (overs 16–20) | 804 | 0.157 | 0.027 |
+| Chase, close finishes (overs 16–20) | 804 | 0.157 | 0.022 |
 | Chase, playoff matches | 73 | 0.145 | 0.035 |
-| 1st innings, all balls | 1,223 | 0.221 | 0.013 |
-| 1st innings, playoff matches | 73 | 0.221 | 0.065 |
+| Chase, 2023+ seasons | 286 | 0.129 | 0.022 |
+| 1st innings, all balls | 1,223 | 0.221 | 0.012 |
+| 1st innings, playoff matches | 73 | 0.221 | 0.071 |
+| 1st innings, 2023+ seasons | 287 | 0.219 | 0.023 |
 
 Playoff numbers rest on 73 matches, so their calibration curves are noisy. There's no
 sign that knockouts behave differently from league games once the score, target and era
@@ -158,29 +189,27 @@ problem. In the last overs, a "200-ball" leaf can come from a handful of matches
 trees' extra flexibility ends up memorizing individual finishes. Stronger regularization
 narrowed the gap but never closed it. The model stays in every comparison above.
 
-The first-innings forecasting step does use gradient boosting (for the runs still to
-come). Trees suit that job, and the era adjustment means they never have to extrapolate.
-
 ## Sanity checks: famous finishes
 
 [`wp_curves.png`](wp_curves.png) traces six close finals and a super-over tie, using
 out-of-season predictions (the model never saw the season it is drawing). Some things to
 look for:
 
-- **2023 Final (rain, D/L).** Gujarat Titans peak at about 89% with Chennai needing 10 off
+- **2023 Final (rain, D/L).** Gujarat Titans peak at about 85% with Chennai needing 10 off
   the last 2 balls, then Jadeja hits 6 and 4. The curve ends at 15 overs because of the
   revised target.
 - **2019 Final.** Mumbai win by 1 run, but Chennai were favourites for most of the chase:
-  Mumbai fell to about 12% after 8 overs, recovered to 75% by the 15th, dropped back to
-  about 12% in the 18th, and won on the final ball.
+  Mumbai fell to about 13% after 9 overs, recovered to 74% by the end of the 15th, dropped
+  back to about 13% in the 18th, and won on the final ball.
 - **2020 tie.** The curve ends at exactly 50% (regulation tie). Super overs are left out.
 
 ## Known limitations
 
-- **Small-sample endgame states.** Individual last-over situations, such as "7 off 5", have
-  happened only 10–25 times each. The model can sit 10–15 points from the raw historical
-  rate in such a cell (7 off 5: model about 90%, history 77% from 17 chases), which is
-  within the noise of so few matches.
+- **Small-sample endgame states.** Individual last-over situations, such as "8 off 5", have
+  happened only 10–25 times each, and the raw historical rates jump around between
+  neighbouring cells: 7 off 5 was won 78% of the time (18 chases) but 8 off 5 only 48%
+  (23 chases). The model smooths across them (77% and 74% out of season), so it can sit
+  20 or more points from the raw rate in an individual cell.
 - **No venue, toss or team strength.** This is by design (see the top of this page), but
   it means win probability is "for an average side", not a betting line.
 - **Super overs aren't modeled.** A regulation tie counts as 0.5 for each side.

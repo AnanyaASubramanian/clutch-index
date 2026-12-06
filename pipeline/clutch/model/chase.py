@@ -13,6 +13,7 @@ from sklearn.preprocessing import StandardScaler
 
 from clutch.model.features import (
     CHASE,
+    RATE_PRIOR_BALLS,
     chase_states_before,
     expand_ties,
     model_matrix,
@@ -65,11 +66,14 @@ class ChaseModel:
         if self.kind != "logistic_curved":
             return X
         X = with_curvature(X)
-        # Before the first ball the run rate is only its par prior, and real chases
-        # usually start slower than par. Without its own intercept this one state is
-        # about 2 points too kind to the chasing side, and since every first-innings
-        # probability is anchored to it, the error would spread to the first innings.
-        X["chase_not_started"] = (states.balls_bowled.to_numpy() == 0).astype(float)
+        # Early in a chase the run rate is mostly its par prior, and real chases usually
+        # start slower than par. Without a term for this the first ball of a chase is about
+        # 3.4 points too kind to the chasing side, and since every first-innings
+        # probability is anchored to it, the error spreads to the first innings.
+        # The term fades smoothly as the prior does. (An on/off "not started" switch
+        # fixed the bias but flipped after ball one, handing every chase's first ball
+        # a fake WPA gain even when it was a dot.)
+        X["chase_early"] = np.exp(-states.balls_bowled.to_numpy() / RATE_PRIOR_BALLS)
         return X
 
     def fit(self, df: pd.DataFrame) -> ChaseModel:

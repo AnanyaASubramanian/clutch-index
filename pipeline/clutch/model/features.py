@@ -47,8 +47,18 @@ CHASE = FeatureSpec(
 )
 
 # Extra shape terms for the logistic chase model, so a linear model can bend where the
-# chase gets nonlinear: the last few balls, and big targets with few wickets left.
-CURVATURE_TERMS = ("log_balls", "log_runs", "resources", "log_runs_x_log_balls")
+# chase gets nonlinear: the last few balls, big targets, and the tail. Losing the 9th
+# wicket hurts far more than losing the 3rd; without the log-wickets term the model was
+# 1-3 points too generous to chases with 1-3 wickets left. (Interactions of log wickets
+# with runs and balls fit slightly better but made a wicket *raise* the chasing side's
+# chances in some easy chases, so they are left out.)
+CURVATURE_TERMS = (
+    "log_balls",
+    "log_runs",
+    "resources",
+    "log_runs_x_log_balls",
+    "log_wickets",
+)
 
 
 def with_curvature(X: pd.DataFrame) -> pd.DataFrame:
@@ -59,6 +69,8 @@ def with_curvature(X: pd.DataFrame) -> pd.DataFrame:
     # Batting resources left: wickets in hand x share of the innings remaining.
     X["resources"] = X.wickets_in_hand * X.balls_remaining / 120
     X["log_runs_x_log_balls"] = X.log_runs * X.log_balls
+    # A live chase always has at least one wicket in hand.
+    X["log_wickets"] = np.log(X.wickets_in_hand.clip(lower=1))
     return X
 
 

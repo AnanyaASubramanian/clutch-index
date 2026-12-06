@@ -1,0 +1,8 @@
+raw_stage,stage,stage_label,is_elimination,is_final
+Final,playoff,Final,true,true
+Qualifier 1,playoff,Qualifier 1,false,false
+Qualifier 2,playoff,Qualifier 2,true,false
+Eliminator,playoff,Eliminator,true,false
+Elimination Final,playoff,Eliminator,true,false
+Semi Final,playoff,Semi-final,true,false
+3rd Place Play-Off,third_place,3rd-place play-off,false,false

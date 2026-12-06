@@ -3,6 +3,10 @@ import { loadCore, loadMoments, loadMyths } from "./data.js";
 import { hideTooltip } from "./tooltip.js";
 import { esc, mainRole, statsFor } from "./util.js";
 import { dashboard } from "./views/dashboard.js";
+import { methodView } from "./views/method.js";
+import { momentsView } from "./views/moments.js";
+import { mythsView } from "./views/myths.js";
+import { playersView } from "./views/players.js";
 
 const app = document.querySelector("#app");
 const input = document.querySelector("#search");
@@ -16,12 +20,17 @@ function route() {
   const min = Number(params.get("min"));
   return {
     path: path || "/",
+    params,
     role: params.get("role") === "bowl" ? "bowl" : "bat",
     split: params.get("split") === "elimination" ? "elimination" : "playoff",
     comp: ["ipl", "icc"].includes(params.get("comp")) ? params.get("comp") : "all",
     min: Number.isInteger(min) && min >= 1 && min <= 999 ? min : core.meta.defaults.min_knockout_innings,
   };
 }
+
+const TITLES = {
+  dashboard: "Dashboard", players: "Player Cards", moments: "Big Moments", myths: "Myth Busters", method: "Method",
+};
 
 function empty(title, description) {
   app.innerHTML = `<section class="panel coming"><h1>${title}</h1><p>${description}</p>
@@ -39,10 +48,20 @@ function render() {
     if (link.dataset.nav === (page === "player" ? "players" : page)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  let title = TITLES[page];
   if (state.path === "/") {
     cleanup = dashboard(app, core, moments, myths, state);
+  } else if (page === "moments") {
+    cleanup = momentsView(app, core, moments, state.params);
+  } else if (page === "myths") {
+    cleanup = mythsView(app, myths);
+  } else if (page === "method") {
+    cleanup = methodView(app, core.meta);
+  } else if (page === "players") {
+    cleanup = playersView(app, core);
   } else if (page === "player") {
     const player = core.bySlug.get(state.path.split("/")[2]);
+    title = player ? player.name : "Player unavailable";
     if (!player) empty("Player unavailable", "Search for another player by name.");
     else {
       const competition = state.comp === "all" ? "ipl" : state.comp;
@@ -54,9 +73,10 @@ function render() {
         { player, stats, competition, quadrant: stats.quadrant }, { role, split }, core.meta)}</div>`;
     }
   } else {
-    const pages = { players: "Player Cards", moments: "Big Moments", myths: "Myth Busters", method: "Method" };
-    empty(pages[page] ?? "Page unavailable", pages[page] ? "This view is coming in a later pass." : "Return to the dashboard to continue.");
+    title = "Page unavailable";
+    empty(title, "Return to the dashboard to continue.");
   }
+  document.title = `The Clutch Index — ${title}`;
   if (pendingFocus) {
     app.querySelector(pendingFocus)?.focus({ preventScroll: true });
     pendingFocus = null;

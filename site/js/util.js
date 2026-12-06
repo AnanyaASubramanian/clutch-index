@@ -85,3 +85,6 @@ export function mainRole(player) {
   const rs = roles(player);
   return rs.sort((a, b) => (statsFor(player, b, "playoff")?.innings ?? 0) - (statsFor(player, a, "playoff")?.innings ?? 0))[0];
 }
+
+/** Possessive of a team name: "Mumbai Indians" -> "Mumbai Indians’", "Gujarat Lions" -> "Gujarat Lions’". */
+export const possessive = (name) => `${name}${/s$/.test(name) ? "’" : "’s"}`;

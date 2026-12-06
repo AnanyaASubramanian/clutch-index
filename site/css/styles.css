@@ -376,3 +376,68 @@ main { max-width: 1424px; }
   .search-results { max-width: none; }
   .segmented button { padding: 9px; }
 }
+
+/* --- Big Moments ---------------------------------------------------------------- */
+
+.segmented a.segment { border-radius: 8px; padding: 10px 14px; color: var(--muted); font: 600 13px var(--sans); }
+.segmented a.segment:hover { color: var(--text); }
+.segmented a.segment[aria-current="true"] { background: var(--accent); color: var(--bg); }
+.moment-feature { flex: 3 1 520px; align-self: flex-start; position: sticky; top: 16px; }
+.moment-list-panel { flex: 2 1 380px; }
+.moment-list { list-style: none; margin: 0; padding: 0; max-height: 720px; overflow-y: auto; }
+.moment-list li { border-bottom: 1px solid var(--row); }
+.moment-list li:last-child { border-bottom: 0; }
+button.moment {
+  all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
+  display: flex; gap: 14px; align-items: flex-start; padding: 12px 10px; border-radius: 8px;
+}
+button.moment:hover { background: rgba(255, 255, 255, 0.03); }
+button.moment:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+button.moment[aria-pressed="true"] { background: var(--raised); }
+button.moment .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.swing-caption a { color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--axis); }
+
+/* --- Myth Busters --------------------------------------------------------------- */
+
+.myth-intro { margin: -8px 0 0; color: var(--text-body); max-width: 760px; font-size: 15px; }
+.myth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 24px; }
+.myth-head { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.myth-head h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+.verdict { font: 700 12px var(--sans); letter-spacing: 0.1em; padding: 5px 12px; border-radius: 999px; color: var(--bg); }
+.verdict.true { background: var(--accent); }
+.verdict.false { background: var(--peach); }
+.verdict.unproven { background: var(--raised); color: var(--text); border: 1px solid var(--border-2); }
+.myth-finding { margin: 0; font-size: 16px; color: var(--text); font-weight: 500; }
+.myth-detail { margin: 0; color: var(--text-body); line-height: 1.55; }
+.myth-method { color: var(--muted); font-size: 13px; }
+.myth-method summary { cursor: pointer; width: fit-content; }
+.myth-method p { margin: 8px 0 0; }
+.myth-chart .bar-label { fill: var(--text-body); font: 13px var(--sans); }
+.myth-chart .bar-value { fill: var(--text); font: 600 12px var(--sans); font-variant-numeric: tabular-nums; }
+.myth-chart .bar:focus { outline: none; }
+.myth-chart .bar:focus-visible rect { stroke: var(--text-strong); stroke-width: 2; }
+
+/* --- Method --------------------------------------------------------------------- */
+
+.method { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
+.method-toc { position: sticky; top: 16px; padding: 18px; }
+.method-toc ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--muted); }
+.method-toc a { color: var(--text-body); }
+.method-toc a:hover { color: var(--accent-hover); }
+.method-body { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.prose { scroll-margin-top: 16px; }
+.prose h2 { margin: 0; font-size: 22px; }
+.prose p, .prose li { color: var(--text-body); font-size: 15px; line-height: 1.6; max-width: 72ch; }
+.prose p { margin: 0; }
+.method-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* --- Player directory ----------------------------------------------------------- */
+
+.directory-search { width: 280px; max-width: 100%; }
+
+@media (max-width: 900px) {
+  .method { grid-template-columns: minmax(0, 1fr); }
+  .method-toc { position: static; }
+  .moment-feature { position: static; }
+  .moment-list { max-height: none; }
+}

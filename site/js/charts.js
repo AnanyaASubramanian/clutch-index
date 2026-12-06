@@ -1,4 +1,4 @@
-import { esc, pct, prob, ROLE } from "./util.js";
+import { esc, oversText, pct, prob, ROLE } from "./util.js";
 import { showTooltip, hideTooltip, tipHtml } from "./tooltip.js";
 
 export function chartTable(headers, rows) {
@@ -124,14 +124,25 @@ export function swingSeries(match, moment) {
     .map(([, balls, wp]) => ({ balls, wp: moment.innings === 1 ? wp : 1 - wp }));
 }
 
-export function swingChart(host, series, moment) {
-  return responsive(host, 204, `Win probability for ${moment.batting_team} in innings ${moment.innings}`, (d3, svg, width, height) => {
+/** Legal balls bowled before a ball labelled in cricket notation: "17.3" -> 104. */
+export function ballsBefore(label) {
+  const [over, ball] = String(label).split(".").map(Number);
+  return over * 6 + ball - 1;
+}
+
+/**
+ * Win probability through one innings, with the moment shaded.
+ * highlight: { from, to } in legal balls, and team (whose win probability is drawn).
+ */
+export function swingChart(host, series, highlight) {
+  const { from, to, team } = highlight;
+  return responsive(host, 204, `Win probability for ${team} through the innings`, (d3, svg, width, height) => {
     const left = 38, right = width - 10, top = 8, bottom = height - 24;
-    const maxBalls = Math.max((moment.over ?? 0) * 6, d3.max(series, (p) => p.balls));
+    const maxBalls = Math.max(to, d3.max(series, (p) => p.balls));
     const x = d3.scaleLinear().domain([0, maxBalls]).range([left, right]);
     const y = d3.scaleLinear().domain([0, 1]).range([bottom, top]);
-    svg.append("rect").attr("class", "band").attr("x", x((moment.over - 1) * 6))
-      .attr("y", top).attr("width", x(6) - x(0)).attr("height", bottom - top);
+    svg.append("rect").attr("class", "band").attr("x", x(from))
+      .attr("y", top).attr("width", Math.max(4, x(to) - x(from))).attr("height", bottom - top);
     svg.append("line").attr("x1", left).attr("x2", right).attr("y1", y(0.5)).attr("y2", y(0.5))
       .attr("stroke", "var(--grid)").attr("stroke-dasharray", "4 4");
     svg.selectAll(".y-tick").data([1, 0.5, 0]).join("text").attr("class", "axis-title y-tick")
@@ -145,8 +156,86 @@ export function swingChart(host, series, moment) {
       .attr("d", d3.line().x((p) => x(p.balls)).y((p) => y(p.wp)));
     const finish = series.at(-1);
     const low = d3.least(series.slice(0, -1), (p) => p.wp) ?? finish;
-    svg.selectAll("circle").data([low, finish]).join("circle")
+    svg.selectAll("circle.end-dot").data([low, finish]).join("circle").attr("class", "end-dot")
       .attr("cx", (p) => x(p.balls)).attr("cy", (p) => y(p.wp)).attr("r", 5)
       .attr("fill", (_, i) => i ? "var(--accent)" : "var(--orange)");
+
+    // Crosshair: the win probability after each legal ball, under the pointer.
+    const cross = svg.append("g").attr("class", "crosshair").style("display", "none");
+    cross.append("line").attr("y1", top).attr("y2", bottom);
+    cross.append("circle").attr("r", 5);
+    const bisect = d3.bisector((p) => p.balls).center;
+    svg.append("rect").attr("x", left).attr("y", top).attr("width", right - left)
+      .attr("height", bottom - top).attr("fill", "transparent")
+      .on("pointermove", (event) => {
+        const p = series[bisect(series, x.invert(d3.pointer(event)[0]))];
+        cross.style("display", null);
+        cross.select("line").attr("x1", x(p.balls)).attr("x2", x(p.balls));
+        cross.select("circle").attr("cx", x(p.balls)).attr("cy", y(p.wp));
+        showTooltip(tipHtml(`After ${oversText(p.balls)} overs`, [[`${esc(team)} win chance`, prob(p.wp)]]), event);
+      })
+      .on("pointerleave", () => {
+        cross.style("display", "none");
+        hideTooltip();
+      });
+  });
+}
+
+const FORMATS = {
+  share: (v) => prob(v),
+  swing: (v) => `${(v * 100).toFixed(1)} pts`,
+  correlation: (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(2)}`,
+};
+const SERIES_COLORS = ["var(--series-knockout)", "var(--series-league)"];
+// One series split into league and knockout rows: colour each row by what it is.
+const rowColor = (category) => /knockout/i.test(category) ? SERIES_COLORS[0] : SERIES_COLORS[1];
+
+/** Horizontal bars for a myth: one group per category, one bar per series. */
+export function mythChart(host, chart, label) {
+  const format = FORMATS[chart.format];
+  const n = chart.series.length;
+  const bar = 18, gap = 2, groupGap = 18;
+  const groupHeight = n * bar + (n - 1) * gap;
+  const height = 8 + chart.categories.length * (groupHeight + groupGap) + 18;
+  const values = chart.series.flatMap((s) => s.values);
+  return responsive(host, height, label, (d3, svg, width) => {
+    const labelWidth = Math.min(120, width * 0.3);
+    const left = labelWidth + 12, right = width - 64;
+    let domain;
+    if (chart.format === "share") domain = [0, 1];
+    else if (chart.format === "correlation") domain = [Math.min(0, d3.min(values)) - 0.15, Math.max(0.5, d3.max(values) + 0.05)];
+    else domain = [0, d3.max(values) * 1.1];
+    const x = d3.scaleLinear().domain(domain).range([left, right]);
+    const zero = x(Math.max(domain[0], 0));
+    const bottom = height - 18;
+    svg.append("line").attr("x1", zero).attr("x2", zero).attr("y1", 0).attr("y2", bottom).attr("stroke", "var(--axis)");
+    if (chart.reference != null && chart.reference !== 0) {
+      svg.append("line").attr("x1", x(chart.reference)).attr("x2", x(chart.reference))
+        .attr("y1", 0).attr("y2", bottom).attr("stroke", "var(--grid)").attr("stroke-dasharray", "4 4");
+      svg.append("text").attr("class", "axis-title").attr("x", x(chart.reference)).attr("y", height - 3)
+        .attr("text-anchor", "middle").text(format(chart.reference));
+    }
+    svg.append("text").attr("class", "axis-title").attr("x", zero).attr("y", height - 3)
+      .attr("text-anchor", "middle").text(format(Math.max(domain[0], 0)));
+    chart.categories.forEach((category, c) => {
+      const y0 = 8 + c * (groupHeight + groupGap);
+      svg.append("text").attr("class", "bar-label").attr("x", labelWidth).attr("y", y0 + groupHeight / 2 + 4)
+        .attr("text-anchor", "end").text(category);
+      chart.series.forEach((series, s) => {
+        const v = series.values[c];
+        const y = y0 + s * (bar + gap);
+        const x0 = Math.min(zero, x(v)), w = Math.max(2, Math.abs(x(v) - zero));
+        const g = svg.append("g").attr("class", "bar").attr("tabindex", 0)
+          .attr("aria-label", `${category}, ${series.name}: ${format(v)}`);
+        g.append("rect").attr("x", x0).attr("y", y).attr("width", w).attr("height", bar).attr("rx", 4)
+          .attr("fill", n === 1 ? rowColor(category) : SERIES_COLORS[s]);
+        g.append("text").attr("class", "bar-value").attr("y", y + bar / 2 + 4)
+          .attr("x", v < 0 ? x0 - 6 : x0 + w + 6).attr("text-anchor", v < 0 ? "end" : "start").text(format(v));
+        const rows = [[esc(series.name), format(v)]];
+        if (series.n) rows.push([chart.format === "correlation" ? "Players" : "Matches", series.n[c].toLocaleString("en")]);
+        g.on("pointerenter pointermove focus", (event) => showTooltip(tipHtml(esc(category), rows), event))
+          .on("pointerleave blur", hideTooltip);
+      });
+    });
   });
 }

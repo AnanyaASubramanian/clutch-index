@@ -113,8 +113,6 @@ export function dashboard(app, core, moments, myths, state) {
   const emptyMessage = state.comp === "icc" && !meta.coverage.icc
     ? "ICC event data isn’t available yet." : "No players meet these filters.";
   const myth = myths?.[0];
-  const mythResults = myth?.groups.map(({ stage, matches, chase_wins }) =>
-    `${stage}: ${chase_wins} chase wins in ${matches} matches (${prob(chase_wins / matches)})`).join(" · ");
   app.innerHTML = `${controls(state, meta)}
     <section class="row">
       <section class="panel chart-panel">
@@ -136,7 +134,7 @@ export function dashboard(app, core, moments, myths, state) {
     <section class="myth-banner">
       <span class="myth-label">Myth Buster</span>
       <div class="myth-copy">${myth ? `<h2>“${esc(myth.claim)}”</h2>
-        <div>Verdict: <strong>${esc(myth.verdict)}.</strong> ${esc(mythResults)}.</div>` : "No myth results available yet."}</div>
+        <div>Verdict: <strong>${esc(myth.verdict)}.</strong> ${esc(myth.finding)}</div>` : "No myth results available yet."}</div>
       <a href="#/myths">See the breakdown</a>
     </section>`;
   const cleanup = [];
@@ -163,6 +161,7 @@ export function dashboard(app, core, moments, myths, state) {
       ${esc(match.result)}.</p>
       ${chartTable(["Overs completed", "Win probability"], series.map((p) => [oversText(p.balls), prob(p.wp)]))}`
       : '<p class="empty-state">No season swing data available.</p>'}`;
-  if (series.length) cleanup.push(swingChart(host.querySelector(".chart"), series, moment));
+  if (series.length) cleanup.push(swingChart(host.querySelector(".chart"), series,
+    { from: (moment.over - 1) * 6, to: moment.over * 6, team: moment.batting_team }));
   return () => cleanup.forEach((dispose) => dispose());
 }

@@ -17,6 +17,12 @@ def cmd_data(args: argparse.Namespace) -> None:
     con.close()
 
 
+def cmd_model(args: argparse.Namespace) -> None:
+    from clutch.model.train import train_all
+
+    train_all()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="clutch", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -24,6 +30,9 @@ def main() -> None:
     data = sub.add_parser("data", help="download Cricsheet data and build the database")
     data.add_argument("--skip-download", action="store_true", help="reuse files in data/raw")
     data.set_defaults(func=cmd_data)
+
+    model = sub.add_parser("model", help="train and validate win-probability models")
+    model.set_defaults(func=cmd_model)
 
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")

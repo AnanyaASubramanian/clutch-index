@@ -1,0 +1,16 @@
+{
+  "trained_on_seasons": [
+    2008,
+    2026
+  ],
+  "balls": 292606,
+  "matches": 1227,
+  "chase_model": "era-adjusted logistic regression with curvature terms",
+  "phase_calibration": {
+    "a_start": 0.015797142764341757,
+    "c_start": -0.07877855346184504,
+    "a_end": -0.0446973297699282,
+    "c_end": -0.35903057645842074
+  },
+  "first_innings_model": "projected score through the chase model"
+}

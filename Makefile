@@ -6,7 +6,7 @@ VENV    := .venv
 PY      := $(abspath $(VENV))/bin/python
 PIPE    := cd pipeline &&
 
-.PHONY: help setup data db model export build-data test lint format clean
+.PHONY: help setup data db model export build-data test lint format clean serve
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -34,6 +34,11 @@ build-data: data model export ## Run the whole pipeline end to end: download, bu
 
 test: setup ## Run pipeline tests
 	$(PIPE) $(PY) -m pytest
+
+PORT ?= 8000
+
+serve: ## Serve the static site locally
+	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1 --directory site
 
 lint: setup ## Lint and format-check pipeline code
 	$(PIPE) $(PY) -m ruff check . && $(PY) -m ruff format --check .

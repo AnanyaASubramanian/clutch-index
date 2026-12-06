@@ -9,7 +9,7 @@ delivery could swing a match (*leverage*). Each player then gets credit for the
 with their WPA in knockouts, in both the IPL and ICC tournaments, gives the Clutch Index.
 
 > 🚧 Work in progress. Phases 1–3 (IPL data pipeline, win-probability model, and the
-> Clutch Index with its JSON export) are complete. The site comes next.
+> Clutch Index with its JSON export) are complete. The Dashboard is ready for design review.
 
 ## How it works
 
@@ -26,7 +26,7 @@ Cricsheet JSON ──► DuckDB (SQL) ──► win-probability model ──► 
 | `pipeline/clutch/model/` | Win-probability models, validation and report figures |
 | `pipeline/clutch/metrics/`, `pipeline/sql/metrics/` | Leverage, WPA credit, the Clutch Index and its robustness check |
 | `pipeline/reports/` | Data-quality reports, the [model validation write-up](pipeline/reports/model/README.md) and the [Clutch Index write-up](pipeline/reports/clutch/README.md) |
-| `site/` | Static site: HTML, CSS and vanilla JS, D3 from a CDN, deployed to GitHub Pages. `site/data/` holds the JSON from `make export` (committed, because GitHub Pages can't run the pipeline). Pages come in Phase 4 |
+| `site/` | Static site: HTML, CSS and vanilla JS, D3 from a CDN, deployed to GitHub Pages. `site/data/` holds the JSON from `make export` (committed, because GitHub Pages can't run the pipeline). The Dashboard uses the committed exports |
 
 ## Data
 
@@ -118,13 +118,19 @@ higher). Details, parameters and limitations are in the
 
 ## Running locally
 
-Requires Python 3.11+.
+Run `make serve` and open [the local Dashboard](http://127.0.0.1:8000/#/).
+The Dashboard uses the checked-in JSON, so you can preview it without retraining
+or downloading the raw data. The [design reference](design/mockup.html) is a standalone
+HTML file you can open beside the Dashboard. Hosted link pending GitHub Pages deployment.
+
+The pipeline requires Python 3.11+.
 
 > **macOS certificate error?** With Python from python.org, `make data` can fail with
 > `CERTIFICATE_VERIFY_FAILED`. Run **Install Certificates.command** from the Python folder
 > in Applications (e.g. `/Applications/Python 3.11/`) once, then try again.
 
 ```bash
+make serve       # serve site/ at http://127.0.0.1:8000
 make data        # download Cricsheet data and build pipeline/data/clutch.duckdb
 make db          # rebuild the database from already-downloaded files (offline)
 make model       # train and validate the win-probability models (~5 min)

@@ -23,6 +23,12 @@ def cmd_model(args: argparse.Namespace) -> None:
     train_all()
 
 
+def cmd_export(args: argparse.Namespace) -> None:
+    from clutch.metrics.run import build_metrics
+
+    build_metrics()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="clutch", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -33,6 +39,11 @@ def main() -> None:
 
     model = sub.add_parser("model", help="train and validate win-probability models")
     model.set_defaults(func=cmd_model)
+
+    export = sub.add_parser(
+        "export", help="leverage, WPA, Clutch Index, robustness check, JSON for the site"
+    )
+    export.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")

@@ -48,6 +48,18 @@ def run_sql_files(
         con.execute(path.read_text())
 
 
+def run_metrics_sql(
+    con: duckdb.DuckDBPyConnection,
+    high_leverage: float,
+    sql_dir: Path = config.SQL_DIR / "metrics",
+) -> None:
+    """WPA and player tables. Needs ball_wp and ball_leverage (written after `make model`)."""
+    con.execute("set variable high_leverage = ?", [high_leverage])
+    for path in sorted(sql_dir.glob("[0-9][0-9]_*.sql")):
+        log.info("Running metrics/%s", path.name)
+        con.execute(path.read_text())
+
+
 def build_database(
     raw_dir: Path = config.RAW_DIR,
     db_path: Path = config.DB_PATH,

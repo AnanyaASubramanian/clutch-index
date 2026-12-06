@@ -6,7 +6,7 @@ VENV    := .venv
 PY      := $(abspath $(VENV))/bin/python
 PIPE    := cd pipeline &&
 
-.PHONY: help setup data db model build-data test lint format clean
+.PHONY: help setup data db model export build-data test lint format clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -27,7 +27,10 @@ db: setup ## Rebuild the DuckDB database from already-downloaded data (no networ
 model: setup ## Train and validate the win-probability models (~5 min); writes reports/model/
 	$(PIPE) $(PY) -m clutch model
 
-build-data: data model ## Run the whole pipeline end to end: download, build, model
+export: setup ## Leverage, WPA, Clutch Index and robustness check; writes site/data/
+	$(PIPE) $(PY) -m clutch export
+
+build-data: data model export ## Run the whole pipeline end to end: download, build, model, export
 
 test: setup ## Run pipeline tests
 	$(PIPE) $(PY) -m pytest

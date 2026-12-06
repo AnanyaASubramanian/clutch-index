@@ -9,6 +9,8 @@ DB_PATH = DATA_DIR / "clutch.duckdb"
 SQL_DIR = PIPELINE_DIR / "sql"
 SEEDS_DIR = PIPELINE_DIR / "seeds"
 REPORTS_DIR = PIPELINE_DIR / "reports"
+# JSON the website reads (written by `make export`).
+SITE_DATA_DIR = PIPELINE_DIR.parent / "site" / "data"
 
 # Cricsheet ball-by-ball archives (JSON format). Each is unzipped into RAW_DIR/<key>/.
 # Licensed under the Open Data Commons Attribution License: https://cricsheet.org

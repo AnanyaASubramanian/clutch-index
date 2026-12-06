@@ -1,0 +1,5 @@
+split,role,qualified_players,spearman_all,spearman_top25,spearman_top10,top25_shared,quadrant_changes,median_abs_change,max_abs_change,bootstrap_top25_median,bootstrap_top25_p10,bootstrap_top25_p90
+playoff,bat,64,0.9991,0.9892,0.9758,25,0,0.3612,2.5132,0.3312,0.0977,0.5188
+playoff,bowl,40,0.9994,0.9977,0.9879,25,0,0.2201,2.5996,0.6104,0.4129,0.7671
+elimination,bat,44,0.9989,0.9977,0.9879,25,2,0.4139,2.9627,0.4662,0.2648,0.6432
+elimination,bowl,28,0.9978,0.9977,0.9879,25,0,0.4696,1.3732,0.6927,0.4815,0.8255

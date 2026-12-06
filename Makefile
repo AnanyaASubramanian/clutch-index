@@ -1,0 +1,39 @@
+# The Clutch Index — top-level tasks.
+# Pipeline commands run from ./pipeline inside the project virtualenv.
+
+PYTHON  ?= python3
+VENV    := .venv
+PY      := $(abspath $(VENV))/bin/python
+PIPE    := cd pipeline &&
+
+.PHONY: help setup data db build-data test lint format clean
+
+help: ## List available targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+$(VENV)/bin/python:
+	$(PYTHON) -m venv $(VENV)
+	$(VENV)/bin/pip install --upgrade pip
+	$(VENV)/bin/pip install -r pipeline/requirements.txt
+
+setup: $(VENV)/bin/python ## Create the virtualenv and install pipeline dependencies
+
+data: setup ## Download fresh Cricsheet data and rebuild the DuckDB database
+	$(PIPE) $(PY) -m clutch data
+
+db: setup ## Rebuild the DuckDB database from already-downloaded data (no network)
+	$(PIPE) $(PY) -m clutch data --skip-download
+
+build-data: data ## Run the whole pipeline end to end (more stages added in later phases)
+
+test: setup ## Run pipeline tests
+	$(PIPE) $(PY) -m pytest
+
+lint: setup ## Lint and format-check pipeline code
+	$(PIPE) $(PY) -m ruff check . && $(PY) -m ruff format --check .
+
+format: setup ## Auto-format pipeline code
+	$(PIPE) $(PY) -m ruff check --fix . && $(PY) -m ruff format .
+
+clean: ## Remove downloaded data and the database
+	rm -rf pipeline/data

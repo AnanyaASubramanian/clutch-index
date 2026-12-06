@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Clutch Index — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D1117}
+a{color:#C6F432;text-decoration:none}a:hover{color:#E2FF8A}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; background: #0D1117; color: #E8ECF1; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+
+<header style="border-bottom: 1px solid #222A35; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <div style="width: 32px; height: 32px; border-radius: 8px; background: #C6F432; display: flex; align-items: center; justify-content: center">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D1117" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>
+    </div>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.04em">CLUTCH INDEX</span>
+  </div>
+  <nav style="display: flex; flex-wrap: wrap; gap: 4px">
+    <a href="#" style="padding: 8px 14px; border-radius: 8px; background: #1A212B; color: #FFFFFF; font-weight: 600">Dashboard</a>
+    <a href="#" style="padding: 8px 14px; border-radius: 8px; color: #A9B3C1">Player Cards</a>
+    <a href="#" style="padding: 8px 14px; border-radius: 8px; color: #A9B3C1">Big Moments</a>
+    <a href="#" style="padding: 8px 14px; border-radius: 8px; color: #A9B3C1">Myth Busters</a>
+  </nav>
+  <div style="flex: 1 1 220px; display: flex; justify-content: flex-end">
+    <label style="display: flex; align-items: center; gap: 8px; background: #161C25; border: 1px solid #2A3341; border-radius: 10px; padding: 0 12px; height: 40px; width: 100%; max-width: 320px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9B3C1" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input type="search" placeholder="Search a player…" aria-label="Search a player" style="flex: 1; background: transparent; border: 0; color: #E8ECF1; font: inherit; outline: none">
+    </label>
+  </div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+
+  <section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+    <div style="flex: 1 1 480px">
+      <div style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #C6F432">Win Probability Added · Leverage-weighted <span style="background: #2A2412; color: #FFC867; border-radius: 999px; padding: 2px 8px; letter-spacing: 0.02em; text-transform: none">Sample data</span></div>
+      <h1 style="margin: 8px 0 6px; font-size: 44px; line-height: 1.05; font-weight: 700">Who shows up when it matters?</h1>
+      <p style="margin: 0; color: #A9B3C1; font-size: 16px; max-width: 620px">Every ball scored by how much it could swing the match. Every player credited for the swing they caused, from league games to World Cup knockouts.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div role="group" aria-label="Competition" style="display: flex; gap: 6px; background: #161C25; padding: 4px; border-radius: 10px">
+        <button style="border: 0; border-radius: 8px; padding: 10px 14px; background: #C6F432; color: #0D1117; font: 600 13px Inter, sans-serif; cursor: pointer">IPL vs International</button>
+        <button style="border: 0; border-radius: 8px; padding: 10px 14px; background: transparent; color: #A9B3C1; font: 600 13px Inter, sans-serif; cursor: pointer">IPL only</button>
+        <button style="border: 0; border-radius: 8px; padding: 10px 14px; background: transparent; color: #A9B3C1; font: 600 13px Inter, sans-serif; cursor: pointer">ICC events only</button>
+      </div>
+      <div role="group" aria-label="Role" style="display: flex; gap: 6px; justify-content: flex-end">
+        <button style="border: 1px solid #2A3341; border-radius: 999px; padding: 8px 14px; background: #1A212B; color: #FFFFFF; font: 500 13px Inter, sans-serif">Batters</button>
+        <button style="border: 1px solid #2A3341; border-radius: 999px; padding: 8px 14px; background: transparent; color: #A9B3C1; font: 500 13px Inter, sans-serif">Bowlers</button>
+        <button style="border: 1px solid #2A3341; border-radius: 999px; padding: 8px 14px; background: transparent; color: #A9B3C1; font: 500 13px Inter, sans-serif">Min 10 knockouts</button>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-wrap: wrap; gap: 24px">
+
+    <div style="flex: 999 1 560px; min-width: 0; background: #131922; border: 1px solid #222A35; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+        <h2 style="margin: 0; font-size: 22px">Clutch vs Choke</h2>
+        <span style="color: #A9B3C1; font-size: 13px">WPA per match · each dot is a player</span>
+      </div>
+      <div style="position: relative; height: 440px; border-left: 1px solid #3A4453; border-bottom: 1px solid #3A4453; margin: 0 0 24px 28px">
+        <div style="position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #2E3846"></div>
+        <div style="position: absolute; top: 50%; left: 0; right: 0; border-top: 1px dashed #2E3846"></div>
+        <div style="position: absolute; left: 50%; top: 0; right: 0; bottom: 50%; background: rgba(198,244,50,0.06)"></div>
+        <div style="position: absolute; left: 0; top: 50%; right: 50%; bottom: 0; background: rgba(255,122,47,0.06)"></div>
+        <span style="position: absolute; right: 12px; top: 10px; font: 700 12px 'Space Grotesk'; letter-spacing: 0.08em; color: #C6F432">BIG-GAME HUNTERS</span>
+        <span style="position: absolute; left: 12px; top: 10px; font: 700 12px 'Space Grotesk'; letter-spacing: 0.08em; color: #8FD3FF">RISE TO THE OCCASION</span>
+        <span style="position: absolute; right: 12px; bottom: 10px; font: 700 12px 'Space Grotesk'; letter-spacing: 0.08em; color: #FFB37A">FLAT-TRACK BULLIES</span>
+        <span style="position: absolute; left: 12px; bottom: 10px; font: 700 12px 'Space Grotesk'; letter-spacing: 0.08em; color: #8A94A3">QUIET IN BIG GAMES</span>
+
+        <div style="position: absolute; left: 82%; top: 14%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 50%; background: #C6F432; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">A. Rao</span></div>
+<div style="position: absolute; left: 68%; top: 22%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 50%; background: #C6F432; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">K. Mensah</span></div>
+<div style="position: absolute; left: 58%; top: 30%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 3px; background: #FF7A2F; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">J. Whitfield</span></div>
+<div style="position: absolute; left: 30%; top: 26%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 3px; background: #FF7A2F; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">S. Iyer</span></div>
+<div style="position: absolute; left: 22%; top: 40%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 50%; background: #C6F432; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">D. Carvalho</span></div>
+<div style="position: absolute; left: 76%; top: 62%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 3px; background: #FF7A2F; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">M. Okafor</span></div>
+<div style="position: absolute; left: 86%; top: 78%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 50%; background: #C6F432; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">R. Bhatt</span></div>
+<div style="position: absolute; left: 64%; top: 72%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 3px; background: #FF7A2F; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">T. Hollis</span></div>
+<div style="position: absolute; left: 40%; top: 58%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 50%; background: #C6F432; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">P. Nair</span></div>
+<div style="position: absolute; left: 18%; top: 70%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 3px; background: #FF7A2F; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">L. Duval</span></div>
+<div style="position: absolute; left: 48%; top: 44%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 50%; background: #C6F432; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">V. Menon</span></div>
+<div style="position: absolute; left: 70%; top: 40%; display: flex; align-items: center; gap: 6px; transform: translate(-6px, -6px)"><div style="width: 12px; height: 12px; flex: none; border-radius: 3px; background: #FF7A2F; box-shadow: 0 0 0 3px rgba(13,17,23,0.9)"></div><span style="font-size: 12px; font-weight: 600; color: #E8ECF1; white-space: nowrap">H. Qureshi</span></div>
+
+
+        <span style="position: absolute; left: 0; right: 0; bottom: -24px; text-align: center; color: #A9B3C1; font-size: 12px">League / bilateral WPA →</span>
+        <span style="position: absolute; left: -30px; top: 50%; transform: rotate(-90deg) translateX(50%); transform-origin: left top; color: #A9B3C1; font-size: 12px; white-space: nowrap">Knockout WPA →</span>
+      </div>
+      <div style="display: flex; gap: 18px; color: #A9B3C1; font-size: 12px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #C6F432"></span>IPL knockouts</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #FF7A2F"></span>ICC knockouts</span>
+      </div>
+    </div>
+
+    <aside style="flex: 1 1 340px; background: linear-gradient(#171E28, #131922); border: 1px solid #2A3341; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3C1">Clutch Card</span>
+        <span style="background: #C6F432; color: #0D1117; font: 700 11px Inter; padding: 4px 10px; border-radius: 999px">BIG-GAME HUNTER</span>
+      </div>
+      <div style="display: flex; gap: 14px; align-items: center">
+        <div style="width: 64px; height: 64px; border-radius: 50%; background: #222A35; border: 2px solid #C6F432; display: flex; align-items: center; justify-content: center; font: 700 22px 'Space Grotesk'">AR</div>
+        <div>
+          <h3 style="margin: 0; font-size: 24px">A. Rao</h3>
+          <div style="color: #A9B3C1; font-size: 13px">Top-order batter · 48 knockout innings</div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: flex-end; gap: 10px">
+        <span style="font: 700 64px/1 'Space Grotesk'; color: #C6F432">87</span>
+        <span style="color: #A9B3C1; font-size: 13px; padding-bottom: 8px">Clutch Index<br>98th percentile</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div style="background: #0D1117; border-radius: 10px; padding: 12px"><div style="color: #A9B3C1; font-size: 12px">IPL knockouts</div><div style="font: 700 20px 'Space Grotesk'">+0.31 WPA</div></div>
+        <div style="background: #0D1117; border-radius: 10px; padding: 12px"><div style="color: #A9B3C1; font-size: 12px">ICC knockouts</div><div style="font: 700 20px 'Space Grotesk'; color: #FFB37A">+0.12 WPA</div></div>
+        <div style="background: #0D1117; border-radius: 10px; padding: 12px"><div style="color: #A9B3C1; font-size: 12px">SR, high leverage</div><div style="font: 700 20px 'Space Grotesk'">162.4</div></div>
+        <div style="background: #0D1117; border-radius: 10px; padding: 12px"><div style="color: #A9B3C1; font-size: 12px">Pressure gap</div><div style="font: 700 20px 'Space Grotesk'">+24%</div></div>
+      </div>
+      <p style="margin: 0; color: #C9D1DC; font-size: 14px; line-height: 1.5; border-top: 1px solid #222A35; padding-top: 14px">Raises his game in IPL finals but leaves value on the table for his country. The gap is the story.</p>
+      <a href="#" style="align-self: flex-start; background: #1A212B; border: 1px solid #2A3341; color: #FFFFFF; padding: 10px 16px; border-radius: 10px; font-weight: 600">Share card</a>
+    </aside>
+  </section>
+
+  <section style="display: flex; flex-wrap: wrap; gap: 24px">
+    <div style="flex: 1 1 520px; min-width: 0; background: #131922; border: 1px solid #222A35; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px">
+        <h2 style="margin: 0; font-size: 22px">Biggest swing of the season</h2>
+        <span style="color: #A9B3C1; font-size: 13px">Final · 2nd innings · chasing 187</span>
+      </div>
+      <div style="position: relative; height: 220px; background: #0D1117; border-radius: 12px; padding: 16px 16px 28px 40px; box-sizing: border-box">
+        <span style="position: absolute; left: 10px; top: 12px; color: #A9B3C1; font-size: 11px">100%</span>
+        <span style="position: absolute; left: 14px; top: 92px; color: #A9B3C1; font-size: 11px">50%</span>
+        <span style="position: absolute; left: 20px; bottom: 26px; color: #A9B3C1; font-size: 11px">0%</span>
+        <svg viewBox="0 0 600 180" preserveAspectRatio="none" style="width: 100%; height: 100%" role="img" aria-label="Win probability for the chasing side across 20 overs, crashing to 9 percent at over 17 then surging to a win">
+          <line x1="0" y1="90" x2="600" y2="90" stroke="#2E3846" stroke-dasharray="4 4"></line>
+          <rect x="492" y="0" width="54" height="180" fill="rgba(198,244,50,0.10)"></rect>
+          <polyline fill="none" stroke="#C6F432" stroke-width="3" points="0,90 40,84 80,96 120,88 160,100 200,112 240,104 280,120 320,128 360,140 400,150 440,158 480,164 510,140 540,70 570,36 600,4"></polyline>
+          <circle cx="480" cy="164" r="6" fill="#FF7A2F"></circle>
+          <circle cx="600" cy="4" r="6" fill="#C6F432"></circle>
+        </svg>
+        <span style="position: absolute; left: 40px; right: 16px; bottom: 6px; display: flex; justify-content: space-between; color: #A9B3C1; font-size: 11px"><span>Over 1</span><span>10</span><span>20</span></span>
+      </div>
+      <p style="margin: 0; color: #C9D1DC; line-height: 1.5"><strong style="color: #C6F432">Over 18: +61% WPA.</strong> At 9% win probability needing 41 off 18, K. Mensah hit 24 in six balls. The most leveraged over in the dataset.</p>
+    </div>
+
+    <div style="flex: 1 1 520px; min-width: 0; background: #131922; border: 1px solid #222A35; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px">
+        <h2 style="margin: 0; font-size: 22px">Knockout leaderboard</h2>
+        <a href="#" style="font-size: 13px; font-weight: 600">View all →</a>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+          <thead>
+            <tr style="color: #A9B3C1; font-size: 12px; text-align: left">
+              <th style="padding: 10px 8px; border-bottom: 1px solid #222A35; font-weight: 600">#</th>
+              <th style="padding: 10px 8px; border-bottom: 1px solid #222A35; font-weight: 600">Player</th>
+              <th style="padding: 10px 8px; border-bottom: 1px solid #222A35; font-weight: 600; text-align: right">IPL KO</th>
+              <th style="padding: 10px 8px; border-bottom: 1px solid #222A35; font-weight: 600; text-align: right">ICC KO</th>
+              <th style="padding: 10px 8px; border-bottom: 1px solid #222A35; font-weight: 600; text-align: right">Index</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; color: #A9B3C1">1</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; font-weight: 600">A. Rao <span style="color: #A9B3C1; font-weight: 400; font-size: 12px">BAT</span></td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.31</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.12</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right"><span style="background: #C6F432; color: #0D1117; font-weight: 700; padding: 3px 8px; border-radius: 6px">87</span></td></tr>
+<tr><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; color: #A9B3C1">2</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; font-weight: 600">K. Mensah <span style="color: #A9B3C1; font-weight: 400; font-size: 12px">BAT</span></td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.27</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.19</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right"><span style="background: #C6F432; color: #0D1117; font-weight: 700; padding: 3px 8px; border-radius: 6px">84</span></td></tr>
+<tr><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; color: #A9B3C1">3</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; font-weight: 600">J. Whitfield <span style="color: #A9B3C1; font-weight: 400; font-size: 12px">BOWL</span></td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.14</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.29</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right"><span style="background: #C6F432; color: #0D1117; font-weight: 700; padding: 3px 8px; border-radius: 6px">81</span></td></tr>
+<tr><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; color: #A9B3C1">4</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; font-weight: 600">H. Qureshi <span style="color: #A9B3C1; font-weight: 400; font-size: 12px">BOWL</span></td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.18</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.16</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right"><span style="background: #1A212B; color: #E8ECF1; font-weight: 700; padding: 3px 8px; border-radius: 6px">74</span></td></tr>
+<tr><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; color: #A9B3C1">5</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; font-weight: 600">S. Iyer <span style="color: #A9B3C1; font-weight: 400; font-size: 12px">AR</span></td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.09</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.22</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right"><span style="background: #1A212B; color: #E8ECF1; font-weight: 700; padding: 3px 8px; border-radius: 6px">71</span></td></tr>
+<tr><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; color: #A9B3C1">6</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; font-weight: 600">D. Carvalho <span style="color: #A9B3C1; font-weight: 400; font-size: 12px">BAT</span></td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.20</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right; font-variant-numeric: tabular-nums">+0.04</td><td style="padding: 12px 8px; border-bottom: 1px solid #1B222C; text-align: right"><span style="background: #1A212B; color: #E8ECF1; font-weight: 700; padding: 3px 8px; border-radius: 6px">66</span></td></tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: #C6F432; color: #0D1117; border-radius: 16px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+    <span style="font: 700 12px Inter; letter-spacing: 0.1em; text-transform: uppercase; background: #0D1117; color: #C6F432; padding: 6px 12px; border-radius: 999px">Myth Buster</span>
+    <div style="flex: 1 1 400px">
+      <div style="font: 700 22px 'Space Grotesk'">"Chasing is easier in knockouts."</div>
+      <div style="font-size: 14px; margin-top: 4px">Verdict: <strong>BUSTED.</strong> Chasing sides lose more win probability per high-leverage ball in finals than in league games.</div>
+    </div>
+    <a href="#" style="background: #0D1117; color: #FFFFFF; padding: 12px 18px; border-radius: 10px; font-weight: 600">See the breakdown</a>
+  </section>
+
+</main>
+</div>
+</body>
+</html>

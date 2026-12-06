@@ -77,6 +77,10 @@ a chase the target, that applied when it was bowled.**
 
 Requires Python 3.11+.
 
+> **macOS certificate error?** With Python from python.org, `make data` can fail with
+> `CERTIFICATE_VERIFY_FAILED`. Run **Install Certificates.command** from the Python folder
+> in Applications (e.g. `/Applications/Python 3.11/`) once, then try again.
+
 ```bash
 make data    # download Cricsheet data and build pipeline/data/clutch.duckdb
 make db      # rebuild the database from already-downloaded files (offline)

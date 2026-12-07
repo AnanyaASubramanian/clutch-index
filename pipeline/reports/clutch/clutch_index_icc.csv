@@ -1,8 +1,8 @@
 split,role,name,player_id,innings,balls,wpa,raw_per_innings,weight,adj_per_innings,index,index_p10,index_p90,percentile,qualified,league_innings,league_per_innings,quadrant
-elimination,bat,SV Samson,a4cc73aa,2,88,0.36801,0.184,0.27132,0.061,100.0,71.1668,100.0,,False,3.0,0.04723,big_game_hunter
-elimination,bat,DJ Mitchell,eade4650,4,101,0.77249,0.19312,0.2994,0.06393,100.0,54.0525,100.0,99.15254,True,12.0,-0.01183,rise_to_the_occasion
-elimination,bat,V Kohli,ba607b88,6,257,0.7628,0.12713,0.52094,0.07332,100.0,68.17676,100.0,99.15254,True,25.0,0.07167,big_game_hunter
 elimination,bat,H Klaasen,235c2bb6,1,27,0.52654,0.52654,0.10253,0.06235,100.0,77.97288,100.0,,False,8.0,-0.01693,rise_to_the_occasion
+elimination,bat,SV Samson,a4cc73aa,2,88,0.36801,0.184,0.27132,0.061,100.0,71.1668,100.0,,False,3.0,0.04723,big_game_hunter
+elimination,bat,V Kohli,ba607b88,6,257,0.7628,0.12713,0.52094,0.07332,100.0,68.17676,100.0,99.15254,True,25.0,0.07167,big_game_hunter
+elimination,bat,DJ Mitchell,eade4650,4,101,0.77249,0.19312,0.2994,0.06393,100.0,54.0525,100.0,99.15254,True,12.0,-0.01183,rise_to_the_occasion
 elimination,bat,MR Marsh,3d8feaf8,2,72,0.40024,0.20012,0.23351,0.05626,96.83307,52.16879,100.0,,False,15.0,-0.01062,rise_to_the_occasion
 elimination,bat,JG Bethell,3c55c703,1,48,0.19383,0.19383,0.16881,0.0465,88.70929,66.23013,94.30147,,False,7.0,-0.01292,rise_to_the_occasion
 elimination,bat,C Kieswetter,1e960f2a,2,78,0.28208,0.14104,0.24814,0.04513,87.56405,60.7084,89.98461,,False,7.0,-0.02692,rise_to_the_occasion
@@ -337,10 +337,10 @@ elimination,bowl,IS Sodhi,641ac5ff,4,95,-0.48317,-0.12079,0.19463,-0.03733,14.37
 elimination,bowl,Hasan Ali,2911de16,1,25,-0.397,-0.397,0.05979,-0.04072,11.13857,0.0,26.98942,,False,4.0,0.00278,flat_track_bully
 elimination,bowl,BA Stokes,e087956b,4,82,-0.90017,-0.22504,0.1726,-0.05109,1.23497,0.0,43.25663,4.34783,True,6.0,7e-05,flat_track_bully
 elimination,bowl,Saeed Ajmal,05d74535,4,97,-0.86597,-0.21649,0.19792,-0.0569,0.0,0.0,46.10099,2.17391,True,19.0,0.05534,flat_track_bully
+playoff,bat,H Klaasen,235c2bb6,1,27,0.52654,0.52654,0.10253,0.06235,100.0,77.97288,100.0,,False,8.0,-0.01693,rise_to_the_occasion
 playoff,bat,SV Samson,a4cc73aa,2,88,0.36801,0.184,0.27132,0.061,100.0,71.1668,100.0,,False,3.0,0.04723,big_game_hunter
 playoff,bat,V Kohli,ba607b88,6,257,0.7628,0.12713,0.52094,0.07332,100.0,68.17676,100.0,99.15254,True,25.0,0.07167,big_game_hunter
 playoff,bat,DJ Mitchell,eade4650,4,101,0.77249,0.19312,0.2994,0.06393,100.0,54.0525,100.0,99.15254,True,12.0,-0.01183,rise_to_the_occasion
-playoff,bat,H Klaasen,235c2bb6,1,27,0.52654,0.52654,0.10253,0.06235,100.0,77.97288,100.0,,False,8.0,-0.01693,rise_to_the_occasion
 playoff,bat,MR Marsh,3d8feaf8,2,72,0.40024,0.20012,0.23351,0.05626,96.83307,52.16879,100.0,,False,15.0,-0.01062,rise_to_the_occasion
 playoff,bat,JG Bethell,3c55c703,1,48,0.19383,0.19383,0.16881,0.0465,88.70929,66.23013,94.30147,,False,7.0,-0.01292,rise_to_the_occasion
 playoff,bat,C Kieswetter,1e960f2a,2,78,0.28208,0.14104,0.24814,0.04513,87.56405,60.7084,89.98461,,False,7.0,-0.02692,rise_to_the_occasion

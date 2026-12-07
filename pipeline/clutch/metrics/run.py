@@ -197,7 +197,8 @@ def write_reports(
         "league_innings", "league_per_innings", "quadrant",
     ]  # fmt: skip
     board = board[["competition", *cols]].sort_values(
-        ["competition", "split", "role", "index"], ascending=[True, True, True, False]
+        ["competition", "split", "role", "index", "player_id"],
+        ascending=[True, True, True, False, True],
     )
     for comp, rows in board.groupby("competition"):
         rows.drop(columns="competition").round(5).to_csv(

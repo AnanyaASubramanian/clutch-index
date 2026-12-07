@@ -562,7 +562,7 @@ def build_meta(con: duckdb.DuckDBPyConnection, index: IndexResult, extra: dict) 
                count(*) filter (where not is_excluded and stage = 'playoff')   as playoff,
                count(*) filter (where not is_excluded and is_elimination)      as elimination,
                min(season) as first_season, max(season) as last_season
-        from matches group by 1
+        from matches group by 1 order by competition = 'ICC', competition
     """).df()
     balls = con.execute("select count(*) from ball_wpa").fetchone()[0]
     manifests = [config.RAW_DIR / key / "_manifest.json" for key in config.SOURCES]

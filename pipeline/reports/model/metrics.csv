@@ -39,3 +39,8 @@ leave-one-season-out,2nd innings,first ball of innings,Logistic + curvature + ph
 leave-one-season-out,2nd innings,first ball of innings,Logistic regression,1216,1216,0.1981,0.1866,0.2093,0.5858,0.0462
 leave-one-season-out,2nd innings,first ball of innings,Logistic + curvature,1216,1216,0.1967,0.1859,0.2080,0.5821,0.0322
 leave-one-season-out,2nd innings,first ball of innings,Gradient boosting (monotonic),1216,1216,0.1973,0.1868,0.2085,0.5835,0.0289
+ICC T20 World Cups: never seen in training,1st innings,all balls,Projected score,40079,328,0.2194,0.2064,0.2322,0.6346,0.0589
+ICC T20 World Cups: never seen in training,2nd innings,all balls,Logistic + curvature + phase calibration,34780,314,0.1222,0.1057,0.1409,0.3878,0.0148
+ICC T20 World Cups: never seen in training,2nd innings,"close chase, overs 16-20",Logistic + curvature + phase calibration,2871,182,0.1533,0.1263,0.1815,0.4914,0.0506
+ICC T20 World Cups: never seen in training,1st innings,playoff matches,Projected score,3612,29,0.2289,0.1905,0.2715,0.6472,0.0727
+ICC T20 World Cups: never seen in training,2nd innings,playoff matches,Logistic + curvature + phase calibration,3208,28,0.1921,0.1171,0.2758,0.5577,0.1234

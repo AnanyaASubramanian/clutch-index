@@ -18,6 +18,11 @@ it did not beat logistic regression out of sample (see reports/model/README.md).
 
 The final model is refit on every season and its win probabilities are written to the
 ``ball_wp`` table for Phase 3.
+
+Only IPL matches train the model. T20 World Cup matches are scored by the final IPL
+model, which never saw an international game, so their calibration (the "ICC: never
+seen" experiment) is a true out-of-sample test. For the same reason their out-of-season
+win probabilities are simply the final model's.
 """
 
 from __future__ import annotations
@@ -60,8 +65,14 @@ FAMOUS_GAMES = {
 }
 
 
+TRAINING_COMPETITION = "IPL"
+ICC_CHECK = "ICC T20 World Cups: never seen in training"
+
+
 def load_states(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
-    return con.execute("select * from wp_states order by match_id, innings_no, ball_seq").df()
+    return con.execute(
+        "select * from wp_states order by competition, match_id, innings_no, ball_seq"
+    ).df()
 
 
 CHASE_LABELS = {
@@ -345,11 +356,51 @@ def write_reports(res: Results, games: list[dict]) -> None:
         "Calibration where the Clutch Index needs it most (out-of-season predictions)",
     )
 
+    if any(key.startswith(ICC_CHECK) for key in res.curves):
+        plots.reliability_panels(
+            [
+                (
+                    "Chase (2nd innings)",
+                    {
+                        "IPL, out of season": curve(loso, "2nd innings", "all balls", PRODUCTION),
+                        "World Cups, never seen": curve(
+                            ICC_CHECK, "2nd innings", "all balls", PRODUCTION
+                        ),
+                    },
+                ),
+                (
+                    "1st innings",
+                    {
+                        "IPL, out of season": curve(
+                            loso, "1st innings", "all balls", "Projected score"
+                        ),
+                        "World Cups, never seen": curve(
+                            ICC_CHECK, "1st innings", "all balls", "Projected score"
+                        ),
+                    },
+                ),
+            ],
+            REPORT_DIR / "reliability_world_cups.png",
+            "T20 World Cups, scored by the IPL-trained model",
+        )
+
     plots.wp_curves(
         games,
         REPORT_DIR / "wp_curves.png",
         "Sanity check: win probability through famous close finishes",
     )
+
+
+def score_unseen(df: pd.DataFrame, pred: pd.DataFrame, res: Results) -> None:
+    """Calibration on competitions the model never trained on."""
+    for name in ("all balls", "close chase, overs 16-20", "playoff matches"):
+        mask = SUBSETS[name](df)
+        for inn in (1, 2):
+            part = df[mask & (df.innings_no == inn)]
+            if part.empty:
+                continue
+            model = PRODUCTION if inn == 2 else "Projected score"
+            res.add(ICC_CHECK, model, part, pred.loc[part.index, "wp_before"].to_numpy(), name)
 
 
 def write_ball_wp(
@@ -373,7 +424,10 @@ def write_ball_wp(
 
 def train_all(db_path: Path = config.DB_PATH) -> None:
     con = duckdb.connect(str(db_path))
-    df = load_states(con)
+    states = load_states(con)
+    train_mask = states.competition == TRAINING_COMPETITION
+    df = states[train_mask].reset_index(drop=True)
+    unseen = states[~train_mask].reset_index(drop=True)
     log.info("Loaded %d in-scope balls from %d matches", len(df), df.match_id.nunique())
 
     res = Results([], {})
@@ -393,12 +447,23 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
     final = final_model.predict(df)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(final_model, MODEL_DIR / "win_probability.joblib")
-    write_ball_wp(con, df, final, oos)
+
+    unseen_wp = final_model.predict(unseen)
+    if len(unseen):
+        log.info("Scoring %d World Cup matches the model never saw", unseen.match_id.nunique())
+        score_unseen(unseen, unseen_wp, res)
+    write_ball_wp(
+        con,
+        pd.concat([df, unseen], ignore_index=True),
+        pd.concat([final, unseen_wp], ignore_index=True),
+        pd.concat([oos, unseen_wp], ignore_index=True),
+    )
 
     write_reports(res, famous_game_curves(df, oos, con))
     (REPORT_DIR / "model_card.json").write_text(
         json.dumps(
             {
+                "trained_on": TRAINING_COMPETITION,
                 "trained_on_seasons": [int(df.season.min()), int(df.season.max())],
                 "balls": int(len(df)),
                 "matches": int(df.match_id.nunique()),

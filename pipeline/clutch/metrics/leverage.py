@@ -12,6 +12,9 @@ ball; 3.0 means three times the usual stakes.
 The swing for each outcome comes from the same win-probability model as WPA, applied
 to the hypothetical state after that outcome, with finished states (target reached,
 all out, overs up) handled exactly as for real balls.
+
+The outcome mix and the 1.0 baseline both come from IPL balls, like the model, so a
+World Cup ball's leverage is on the same scale as an IPL ball's.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ PHASE_SQL = """
          else 'death' end
 """
 CHUNK = 150_000
+REFERENCE_COMPETITION = "IPL"
 
 
 def outcome_distribution(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
@@ -46,7 +50,7 @@ def outcome_distribution(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                    wickets_on_ball > 0   as wicket,
                    count(*)              as n
             from balls
-            where in_wp_scope
+            where in_wp_scope and competition = '{REFERENCE_COMPETITION}'
             group by all
         )
         select *, n / sum(n) over (partition by innings_no, phase) as p
@@ -111,13 +115,14 @@ def build_leverage(con: duckdb.DuckDBPyConnection, model: WinProbability) -> pd.
     states = load_states(con)
     dist = outcome_distribution(con)
     swing = expected_swing(model, states, dist)
+    baseline = swing[(states.competition == REFERENCE_COMPETITION).to_numpy()].mean()
     out = pd.DataFrame(
         {
             "match_id": states.match_id,
             "innings_no": states.innings_no,
             "ball_seq": states.ball_seq,
             "expected_swing": swing,
-            "leverage": swing / swing.mean(),
+            "leverage": swing / baseline,
         }
     )
     con.register("ball_leverage_df", out)

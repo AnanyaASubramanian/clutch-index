@@ -193,9 +193,11 @@ def test_exported_json_is_consistent():
     players = json.loads((data / "players.json").read_text())
     meta = json.loads((data / "meta.json").read_text())
     assert len({p["slug"] for p in players}) == len(players)
-    minimum = meta["defaults"]["min_knockout_innings"]
-    assert minimum == {"ipl": 6, "icc": 3}
-    qualified = {"ipl": 0, "icc": 0}
+    assert meta["defaults"]["min_knockout_innings"] == 6
+    minimum = {pool["key"]: pool["min_innings"] for pool in meta["pools"]}
+    assert minimum == {"ipl": 6, "intl": 3}
+    assert [c["key"] for c in meta["competitions"]] == ["ipl", "t20wc", "asiacup"]
+    qualified = {"ipl": 0, "intl": 0}
     for p in players:
         assert (data / "players" / f"{p['id']}.json").exists()
         assert p["stats"], p["name"]
@@ -211,4 +213,21 @@ def test_exported_json_is_consistent():
                     assert s["quadrant"] in meta["quadrants"]
                     qualified[comp] += s["innings"] >= minimum[comp]
     assert qualified["ipl"] > 100
-    assert qualified["icc"] > 50
+    assert qualified["intl"] > 50
+
+
+def test_asia_cup_editions_are_staged():
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    rows = con.execute("""
+        select season, stage_label, is_elimination, count(*) from matches
+        where competition = 'ASIA_CUP' and not is_excluded and stage = 'playoff'
+        group by all order by all
+    """).fetchall()
+    con.close()
+    assert rows == [
+        (2016, "Final", True, 1),
+        (2022, "Final", True, 1),
+        (2022, "Super Four", False, 3),
+        (2025, "Final", True, 1),
+        (2025, "Super Four", False, 6),
+    ]

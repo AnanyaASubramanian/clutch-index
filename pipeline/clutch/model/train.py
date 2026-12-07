@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 
 from clutch import config
+from clutch.competitions import TRAINING_COMPETITION
 from clutch.model import plots
 from clutch.model.calibration import ChasePhaseCalibration
 from clutch.model.chase import ChaseModel
@@ -65,8 +66,11 @@ FAMOUS_GAMES = {
 }
 
 
-TRAINING_COMPETITION = "IPL"
 ICC_CHECK = "ICC T20 World Cups: never seen in training"
+MODEL_PATH = MODEL_DIR / "win_probability.joblib"
+# Leave-one-season-out win probabilities for the training balls, kept with the model so
+# `make score` can rebuild ball_wp (e.g. after adding a competition) without refitting.
+LOSO_PATH = MODEL_DIR / "ipl_loso_wp.parquet"
 
 
 def load_states(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
@@ -466,7 +470,19 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
     )
     final = final_model.predict(df)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(final_model, MODEL_DIR / "win_probability.joblib")
+    joblib.dump(final_model, MODEL_PATH)
+    loso = pd.DataFrame(
+        {
+            "match_id": df.match_id,
+            "innings_no": df.innings_no,
+            "ball_seq": df.ball_seq,
+            "wp_before_oos": oos.wp_before.astype(float),
+            "wp_after_oos": oos.wp_after.astype(float),
+        }
+    )
+    con.register("loso_df", loso)
+    con.execute(f"copy loso_df to '{LOSO_PATH}' (format parquet)")
+    con.unregister("loso_df")
 
     unseen_wp = final_model.predict(unseen)
     if len(unseen):
@@ -497,3 +513,43 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
     )
     con.close()
     log.info("Wrote %s", REPORT_DIR.relative_to(config.PIPELINE_DIR))
+
+
+def score_all(db_path: Path = config.DB_PATH) -> None:
+    """Score every in-scope ball with the saved model, without refitting anything.
+
+    Used after the database is rebuilt with new matches from a competition the model
+    never trains on (a new tournament or edition): those balls get the final model's
+    win probabilities, as World Cup balls always have. Training-competition balls get
+    the same final and out-of-season values `make model` wrote; if any of them is new
+    (a new IPL season), the model has to be retrained instead.
+    """
+    if not (MODEL_PATH.exists() and LOSO_PATH.exists()):
+        raise FileNotFoundError("No saved model: run `make model` first.")
+    con = duckdb.connect(str(db_path))
+    states = load_states(con)
+    model = joblib.load(MODEL_PATH)
+    pred = model.predict(states)
+    key = ["match_id", "innings_no", "ball_seq"]
+    saved = con.execute(
+        "select match_id, innings_no, ball_seq, wp_before_oos, wp_after_oos from read_parquet(?)",
+        [str(LOSO_PATH)],
+    ).df()
+    loso = states[key].merge(saved, on=key, how="left")
+    trained = (states.competition == TRAINING_COMPETITION).to_numpy()
+    missing = trained & loso.wp_before_oos.isna().to_numpy()
+    if missing.any():
+        raise RuntimeError(
+            f"{int(missing.sum())} {TRAINING_COMPETITION} balls have no out-of-season win "
+            "probability: new training data. Run `make model` to retrain."
+        )
+    oos = pd.DataFrame(
+        {
+            "wp_before": np.where(trained, loso.wp_before_oos, pred.wp_before),
+            "wp_after": np.where(trained, loso.wp_after_oos, pred.wp_after),
+        }
+    )
+    for comp, part in states[~trained].groupby("competition"):
+        log.info("Scored %d %s matches the model never saw", part.match_id.nunique(), comp)
+    write_ball_wp(con, states, pred, oos)
+    con.close()

@@ -12,6 +12,15 @@ from read_csv(
     }
 );
 
+-- Matches whose stage Cricsheet doesn't record correctly, set by hand.
+create or replace table match_stage_overrides as
+select *
+from read_csv(
+    getvariable('seeds_dir') || '/match_stage_overrides.csv',
+    header = true,
+    columns = {'match_id': 'VARCHAR', 'raw_stage': 'VARCHAR', 'note': 'VARCHAR'}
+);
+
 create or replace table match_info as
 with base as (
     select
@@ -20,6 +29,7 @@ with base as (
         competition,
         info ->> '$.event.name'                          as event_name,
         info ->> '$.event.stage'                         as stage_raw,
+        info ->> '$.event.group'                         as group_name,
         cast(info ->> '$.event.match_number' as integer) as match_number,
         cast(info ->> '$.dates[0]' as date)              as match_date,
         info ->> '$.season'                              as season_label,
@@ -61,6 +71,28 @@ league_end as (
     group by all
 ),
 
+-- Second-round robins Cricsheet doesn't label (the Asia Cup's Super Four): in an edition
+-- with a group stage, numbered games with no group, played after the last group game.
+-- Which competitions have one is set in seeds/competition_info.csv (super_round).
+group_end as (
+    select competition, season, max(match_date) as last_group_date
+    from with_competition
+    where group_name is not null
+    group by all
+),
+
+super_round as (
+    select c.match_id, ci.super_round
+    from with_competition c
+    join competition_info ci using (competition)
+    join group_end g using (competition, season)
+    where ci.super_round is not null
+      and c.stage_raw is null
+      and c.group_name is null
+      and c.match_number is not null
+      and c.match_date > g.last_group_date
+),
+
 fallback_candidates as (
     select
         c.match_id,
@@ -89,14 +121,18 @@ fallback as (
 resolved as (
     select
         c.*,
-        coalesce(c.stage_raw, f.fallback_stage) as stage_key,
+        coalesce(o.raw_stage, c.stage_raw, f.fallback_stage, sr.super_round) as stage_key,
         case
+            when o.raw_stage is not null then 'seeds/match_stage_overrides.csv'
             when c.stage_raw is not null then 'event.stage'
             when f.fallback_stage is not null then 'ipl_playoff_fallback'
+            when sr.super_round is not null then 'super_round_after_groups'
             when c.match_number is not null then 'event.match_number'
         end as stage_method
     from with_competition c
     left join fallback f using (match_id)
+    left join super_round sr using (match_id)
+    left join match_stage_overrides o using (match_id)
 )
 
 select
@@ -108,11 +144,12 @@ select
     case
         when sm.stage is not null then sm.stage_label
         when r.stage_key is null and r.stage_method = 'event.match_number' then
-            case when r.competition = 'ICC' then 'Group stage' else 'League' end
+            ci.league_stage_label
     end as stage_label,
     coalesce(sm.is_elimination, case when r.stage_key is null and r.stage_method is not null then false end)
         as is_elimination,
     coalesce(sm.is_final, case when r.stage_key is null and r.stage_method is not null then false end)
         as is_final
 from resolved r
-left join stage_map sm on sm.raw_stage = r.stage_key;
+left join stage_map sm on sm.raw_stage = r.stage_key
+left join competition_info ci using (competition);

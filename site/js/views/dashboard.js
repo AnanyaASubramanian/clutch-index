@@ -2,14 +2,14 @@ import { chartTable, quadrant, swingChart, swingSeries } from "../charts.js";
 import { clutchCard } from "../card.js";
 import { playerCombobox } from "../combobox.js";
 import {
-  COMP_LABEL, competitionsOf, dashboardHash, esc, mainRole, minimumFor, oversText, pct, prob, ROLE, ROLE_TAG,
+  competitionsOf, dashboardHash, esc, mainRole, minimumFor, oversText, pct, POOL_LABEL, POOL_SHORT, POOLS, prob, ROLE, ROLE_TAG,
   statsFor,
 } from "../util.js";
 
 // Set when "Show anyway" changes the filters, so the re-drawn chart can focus the player's dot.
 let focusSpotlight = false;
 
-const shown = (state) => (state.comp === "all" ? ["ipl", "icc"] : [state.comp]);
+const shown = (state) => (state.comp === "all" ? POOLS : [state.comp]);
 
 /** "6+ knockout innings", or per competition when each uses its own default. */
 function minimumNote(state, meta) {
@@ -17,8 +17,8 @@ function minimumNote(state, meta) {
   if (state.min != null || comps.length === 1) {
     return `Players with ${minimumFor(state, meta, comps[0])}+ knockout innings.`;
   }
-  return `Players with ${comps.map((c) => `${minimumFor(state, meta, c)}+ ${COMP_LABEL[c]}`).join(" or ")}
-    knockout innings. A T20 World Cup has only three knockouts.`;
+  return `Players with ${comps.map((c) => `${minimumFor(state, meta, c)}+ ${POOL_LABEL[c]}`).join(" or ")}
+    knockout innings. An international tournament has only a few knockouts.`;
 }
 
 /**
@@ -32,7 +32,7 @@ function relaxFor(player, state, meta) {
   if (!comps.length) {
     next.comp = "all";
     comps = competitionsOf(player);
-    reasons.push(`no ${COMP_LABEL[state.comp]} knockout innings`);
+    reasons.push(`no ${POOL_LABEL[state.comp]} knockout innings`);
   }
   const has = (role, split) => comps.some((c) => statsFor(player, role, split, c));
   if (!has(state.role, "playoff")) {
@@ -49,7 +49,7 @@ function relaxFor(player, state, meta) {
   const minimum = minimumFor(next, meta, competition);
   if (stats.innings < minimum) {
     next.min = stats.innings;
-    reasons.push(`${stats.innings} ${COMP_LABEL[competition]} knockout innings, below the minimum of ${minimum}`);
+    reasons.push(`${stats.innings} ${POOL_LABEL[competition]} knockout innings, below the minimum of ${minimum}`);
   }
   return { next, competition, stats, reasons };
 }
@@ -73,7 +73,7 @@ function controls(state, meta) {
       aria-pressed="${state[field] === value}">${label}</button>`;
   return `<section class="hero">
     <div class="hero-text"><div class="eyebrow">Win Probability Added · Leverage-weighted
-      ${meta.coverage.icc ? "" : '<span class="coverage-badge">IPL data</span>'}</div>
+      ${POOLS.length > 1 ? "" : '<span class="coverage-badge">IPL data</span>'}</div>
       <h1>Who shows up when it matters?</h1>
       <p>Every ball scored by how much it could swing the match. Every player credited for the swing they caused, from league games to World Cup knockouts.</p>
     </div>
@@ -81,7 +81,7 @@ function controls(state, meta) {
       <div class="segmented" role="group" aria-label="Competition">
         ${button("comp", "all", "IPL vs International")}
         ${button("comp", "ipl", "IPL only")}
-        ${button("comp", "icc", "ICC events only")}
+        ${button("comp", "intl", "International only")}
       </div>
       <div class="pills" role="group" aria-label="Role and sample size">
         ${button("role", "bat", "Batters", "pill")}
@@ -119,7 +119,7 @@ function rankings(players, state, meta) {
 
 function leaderboard(host, entries, state, emptyMessage) {
   let full = false, field = "rank", ascending = true;
-  const columns = [["rank", "#"], ["name", "Player"], ["ipl", "IPL KO"], ["icc", "ICC KO"], ["index", "Index"]];
+  const columns = [["rank", "#"], ["name", "Player"], ...POOLS.map((k) => [k, `${POOL_SHORT[k]} KO`]), ["index", "Index"]];
   const values = (entry, key) => {
     if (key === "rank") return entry.rank;
     if (key === "name") return entry.player.name;
@@ -141,8 +141,8 @@ function leaderboard(host, entries, state, emptyMessage) {
       <tbody>${rows.map(({ player, stats, rank, competition }) => `<tr>
         <td class="rank">${rank}</td>
         <td class="player"><a href="#/player/${esc(player.slug)}?role=${state.role}&split=${state.split}&comp=${competition}">${esc(player.name)}</a>
-          <span class="role">${ROLE_TAG[state.role]}${state.comp === "all" ? ` · ${COMP_LABEL[competition]}` : ""}</span></td>
-        ${["ipl", "icc"].map((key) => `<td class="r">${values({ player }, key) == null ? "—" : pct(values({ player }, key))}</td>`).join("")}
+          <span class="role">${ROLE_TAG[state.role]}${state.comp === "all" ? ` · ${POOL_SHORT[competition]}` : ""}</span></td>
+        ${POOLS.map((key) => `<td class="r">${values({ player }, key) == null ? "—" : pct(values({ player }, key))}</td>`).join("")}
         <td class="r"><span class="idx${rank <= 3 ? " hi" : ""}">${stats.clutch_index}</span></td>
       </tr>`).join("")}</tbody></table></div>` : `<p class="empty-state">${emptyMessage}</p>`}`;
   }
@@ -176,8 +176,7 @@ export function dashboard(app, core, moments, myths, state) {
       else point.quadrant = aboveLeague ? "flat_track_bully" : "quiet_in_big_games";
     }
   }
-  const emptyMessage = state.comp === "icc" && !meta.coverage.icc
-    ? "ICC event data isn’t available yet." : "No players meet these filters.";
+  const emptyMessage = "No players meet these filters.";
   const myth = myths?.[0];
   app.innerHTML = `${controls(state, meta)}
     <section class="row">
@@ -189,12 +188,12 @@ export function dashboard(app, core, moments, myths, state) {
         <div class="chart-note" id="chart-note" role="status"></div>
         ${points.length ? `<div class="chart" id="quadrant-chart"></div>
           <div class="chart-foot"><span><i class="ipl-marker"></i>IPL knockouts</span>
-            <span><i class="icc-marker"></i>ICC knockouts</span></div>
+            <span><i class="icc-marker"></i>International knockouts</span></div>
           <p class="stat-note">${minimumNote(state, meta)}${state.comp === "all"
-            ? " Each index compares a player with others in the same competition; a player with both appears twice."
+            ? " Each index compares a player with others in the same pool (IPL, or T20 World Cup and Asia Cup T20 together); a player with both appears twice."
             : ""}</p>
           ${chartTable(["Player", "Competition", "League WPA / innings", "Knockout WPA / innings", "Innings", "Clutch Index"],
-            points.map((p) => [p.player.name, p.competition.toUpperCase(), pct(p.x), pct(p.y), p.stats.innings, p.stats.clutch_index]))}`
+            points.map((p) => [p.player.name, POOL_LABEL[p.competition], pct(p.x), pct(p.y), p.stats.innings, p.stats.clutch_index]))}`
           : `<p class="empty-state">${entries.length ? "League WPA is unavailable for these players." : emptyMessage}</p>`}
       </section>
       <div class="card-slot" id="clutch-card" aria-live="polite"></div>

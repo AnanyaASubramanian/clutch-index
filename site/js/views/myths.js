@@ -36,13 +36,13 @@ export function mythsView(app, myths) {
   app.innerHTML = `<section class="hero">
       <div class="hero-text"><div class="eyebrow">Myth Busters</div>
         <h1>Big-game folklore, tested</h1>
-        <p>Commentators say it every playoff season. We checked each claim against every IPL and men’s
-          T20 World Cup match.
+        <p>Commentators say it every playoff season. We checked each claim against IPL matches, and the
+          last one against men’s T20 World Cup and T20 Asia Cup matches too.
           A verdict is <strong>true</strong> or <strong>false</strong> only when the gap is bigger than luck
           could produce (a 95% interval); otherwise it’s <strong>not proven</strong>.</p></div>
     </section>
-    <p class="myth-intro">The IPL has played only a few dozen matches where the loser goes home, and the T20 World
-      Cup fewer still. That is enough to tell a big effect from luck, but not a small one, so most folklore can’t
+    <p class="myth-intro">The IPL has played only a few dozen matches where the loser goes home, and international
+      tournaments fewer still. That is enough to tell a big effect from luck, but not a small one, so most folklore can’t
       be settled either way yet.</p>
     <div class="myth-grid">${myths.map(myth).join("")}</div>`;
   const disposers = myths.map((m, i) =>

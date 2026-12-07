@@ -1,13 +1,13 @@
-import { COMPETITIONS, COMP_LABEL, esc, latestTeam, mainRole, ROLE_TAG, statsFor } from "../util.js";
+import { esc, POOL_LABEL, POOLS, latestTeam, mainRole, ROLE_TAG, statsFor } from "../util.js";
 
-/** Every player with a knockout innings, in the IPL or at a T20 World Cup, filterable by name. */
+/** Every player with a knockout innings, in the IPL or an international tournament, filterable by name. */
 export function playersView(app, core) {
   const { players } = core;
   const rows = players.map((player) => {
     const role = mainRole(player);
-    const stats = Object.fromEntries(COMPETITIONS.map((c) => [c, statsFor(player, role, "playoff", c)]));
-    const innings = COMPETITIONS.reduce((sum, c) => sum + (stats[c]?.innings ?? 0), 0);
-    const teams = [...new Set(COMPETITIONS.map((c) => latestTeam(player, c)).filter(Boolean))].join(" · ");
+    const stats = Object.fromEntries(POOLS.map((c) => [c, statsFor(player, role, "playoff", c)]));
+    const innings = POOLS.reduce((sum, c) => sum + (stats[c]?.innings ?? 0), 0);
+    const teams = [...new Set(POOLS.map((c) => latestTeam(player, c)).filter(Boolean))].join(" · ");
     return { player, role, stats, innings, teams };
   }).filter((r) => r.innings)
     .sort((a, b) => b.innings - a.innings || a.player.name.localeCompare(b.player.name));
@@ -18,9 +18,9 @@ export function playersView(app, core) {
 
   app.innerHTML = `<section class="hero"><div class="hero-text"><div class="eyebrow">Player Cards</div>
       <h1>Every knockout player</h1>
-      <p>${rows.length} players have batted or bowled in an IPL playoff or a T20 World Cup knockout. Open any one
+      <p>${rows.length} players have batted or bowled in an IPL playoff or an international knockout (T20 World Cup or Asia Cup T20). Open any one
         for their Clutch Card. Players are listed by knockout experience, in the role they’ve played most knockouts in.
-        Each Clutch Index compares a player with others in the same competition.</p></div>
+        Each Clutch Index compares a player with others in the same pool: IPL or international.</p></div>
       <div class="controls"><label class="search directory-search">
         <span class="visually-hidden">Filter players by name</span>
         <input type="search" id="player-filter" placeholder="Filter by name…" autocomplete="off"></label></div>
@@ -28,8 +28,8 @@ export function playersView(app, core) {
     <section class="panel">
       <div class="table-wrap" tabindex="0" aria-label="All players"><table>
         <thead><tr><th scope="col">Player</th><th scope="col">Seasons</th><th scope="col">Latest teams</th>
-          ${COMPETITIONS.map((c) => `<th scope="col" class="r">${COMP_LABEL[c]} knockouts</th>
-            <th scope="col" class="r">${COMP_LABEL[c]} index</th>`).join("")}</tr></thead>
+          ${POOLS.map((c) => `<th scope="col" class="r">${POOL_LABEL[c]} knockouts</th>
+            <th scope="col" class="r">${POOL_LABEL[c]} index</th>`).join("")}</tr></thead>
         <tbody id="player-rows"></tbody></table></div>
       <p class="stat-note" id="player-count" role="status"></p>
     </section>`;
@@ -44,7 +44,7 @@ export function playersView(app, core) {
         <span class="role">${ROLE_TAG[role]}</span></td>
       <td>${player.first_season}–${player.last_season}</td>
       <td>${esc(teams)}</td>
-      ${COMPETITIONS.map((c) => cells(stats[c])).join("")}
+      ${POOLS.map((c) => cells(stats[c])).join("")}
     </tr>`).join("");
     count.textContent = q ? `${shown.length} of ${rows.length} players match.` : "";
   };

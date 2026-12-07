@@ -1,5 +1,7 @@
 event_name,competition
 Indian Premier League,IPL
-ICC World Twenty20,ICC
-World T20,ICC
-ICC Men's T20 World Cup,ICC
+ICC World Twenty20,T20WC
+World T20,T20WC
+ICC Men's T20 World Cup,T20WC
+Asia Cup,ASIA_CUP
+Men's T20 Asia Cup,ASIA_CUP

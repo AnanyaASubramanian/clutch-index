@@ -1,0 +1,3 @@
+pool,label,short_label,sort_order,min_innings,talent_pool
+ipl,IPL,IPL,1,6,all
+intl,International,INTL,2,3,knockout

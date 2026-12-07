@@ -11,6 +11,7 @@ import joblib
 import pandas as pd
 
 from clutch import build, config, export
+from clutch.competitions import TRAINING_COMPETITION, competitions
 from clutch.metrics import robustness
 from clutch.metrics.clutch_index import (
     DEFAULT_MIN_INNINGS,
@@ -32,17 +33,17 @@ SPLIT_NAMES = {"playoff": "All playoffs", "elimination": "Knockouts only"}
 INNINGS_NAMES = {1: "1st innings", 2: "chase"}
 
 
-def load_tables(con: duckdb.DuckDBPyConnection, competition: str = "IPL"):
+def load_tables(con: duckdb.DuckDBPyConnection, pool: str = "ipl"):
     pb = con.execute(
         "select match_id, player_id, role, stage, is_elimination, wpa, wpa_oos "
-        "from player_balls where competition = ?",
-        [competition],
+        "from player_balls where pool = ?",
+        [pool],
     ).df()
-    ps = con.execute("select * from player_splits where competition = ?", [competition]).df()
+    ps = con.execute("select * from player_splits where pool = ?", [pool]).df()
     pm = con.execute(
         "select pm.*, l.match_label from player_match pm join match_labels l using (match_id) "
-        "where pm.competition = ?",
-        [competition],
+        "where pm.pool = ?",
+        [pool],
     ).df()
     names = dict(con.execute("select player_id, player_name from players").fetchall())
     return pb, ps, pm, names
@@ -124,16 +125,19 @@ def robustness_markdown(cmp: robustness.Comparison) -> str:
 
 
 def model_disagreement(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
-    return con.execute("""
+    return con.execute(
+        """
         select innings_no,
                count(*)                         as balls,
                avg(abs(wpa - wpa_oos))          as mean_abs_diff,
                sum(abs(wpa - wpa_oos))          as total_abs_diff,
                avg(abs(wpa))                    as mean_abs_wpa,
                corr(wpa, wpa_oos)               as correlation
-        from ball_wpa where stage = 'playoff' and competition = 'IPL'
+        from ball_wpa where stage = 'playoff' and competition = ?
         group by 1 order by 1
-    """).df()
+    """,
+        [TRAINING_COMPETITION],
+    ).df()
 
 
 def method_page_summary(cmp: robustness.Comparison, disagreement: pd.DataFrame) -> dict:
@@ -196,13 +200,15 @@ def write_reports(
         "weight", "adj_per_innings", "index", "index_p10", "index_p90", "percentile", "qualified",
         "league_innings", "league_per_innings", "quadrant",
     ]  # fmt: skip
-    board = board[["competition", *cols]].sort_values(
-        ["competition", "split", "role", "index", "player_id"],
+    board = board[["pool", *cols]].sort_values(
+        ["pool", "split", "role", "index", "player_id"],
         ascending=[True, True, True, False, True],
     )
-    for comp, rows in board.groupby("competition"):
-        rows.drop(columns="competition").round(5).to_csv(
-            report_dir / f"clutch_index_{comp.lower()}.csv", index=False
+    for old in report_dir.glob("clutch_index_*.csv"):
+        old.unlink()
+    for pool, rows in board.groupby("pool"):
+        rows.drop(columns="pool").round(5).to_csv(
+            report_dir / f"clutch_index_{pool}.csv", index=False
         )
     cmp.summary.round(4).to_csv(report_dir / "robustness.csv", index=False)
     cmp.movers.round(4).to_csv(report_dir / "robustness_movers.csv", index=False)
@@ -221,18 +227,20 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
     log.info("WPA and player tables")
     build.run_metrics_sql(con, HIGH_LEVERAGE)
 
-    # The out-of-season comparison is IPL only: World Cup balls were never in training,
-    # so their final and out-of-season win probabilities are the same. The knockout
-    # resampling behind each player's index range runs for every competition.
+    # The out-of-season comparison is for the training competition's pool only: other
+    # balls were never in training, so their final and out-of-season win probabilities
+    # are the same. The knockout resampling behind each player's index range runs for
+    # every pool.
     tables, params, splits = [], {}, []
     cmp = None
-    for comp, min_innings in MIN_INNINGS.items():
-        pb, ps, pm, names = load_tables(con, comp)
+    training_pool = competitions()[TRAINING_COMPETITION].pool
+    for pool, min_innings in MIN_INNINGS.items():
+        pb, ps, pm, names = load_tables(con, pool)
         if pb.empty:
             continue
-        log.info("Clutch Index: %s", comp)
-        index = compute_index(pb, ps, min_innings=min_innings, talent_pool=TALENT_POOL[comp])
-        if comp == "IPL":
+        log.info("Clutch Index: %s", pool)
+        index = compute_index(pb, ps, min_innings=min_innings, talent_pool=TALENT_POOL[pool])
+        if pool == training_pool:
             log.info(
                 "Robustness check (includes a %d-resample bootstrap)",
                 robustness.BOOTSTRAP_RESAMPLES,
@@ -241,11 +249,11 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
         else:
             log.info("Index ranges (%d resamples)", robustness.BOOTSTRAP_RESAMPLES)
             _, ranges = robustness.bootstrap_rank_stability(
-                pb, ps, pm, index.table, min_innings=min_innings, talent_pool=TALENT_POOL[comp]
+                pb, ps, pm, index.table, min_innings=min_innings, talent_pool=TALENT_POOL[pool]
             )
         table = index.table.merge(ranges, on=["player_id", "role", "split"], how="left")
-        tables.append(table.assign(competition=comp))
-        params[comp] = index.params
+        tables.append(table.assign(pool=pool))
+        params[pool] = index.params
         splits.append(ps)
     combined = IndexResult(pd.concat(tables, ignore_index=True), params)
     disagreement = model_disagreement(con)

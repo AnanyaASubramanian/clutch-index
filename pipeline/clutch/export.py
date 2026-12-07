@@ -2,13 +2,16 @@
 
     meta.json              definitions, parameters, data coverage, robustness check
     players.json           every player with a knockout innings: index, quadrant, splits,
-                           per competition (ipl: IPL, icc: men's T20 World Cup)
+                           per pool (ipl: IPL; intl: T20 World Cup + Asia Cup T20)
+    cells.json             additive per-season totals the site recomputes the index from
+                           when the competitions or seasons are filtered
     players/<id>.json      one Clutch Card: the above plus seasons, knockout log, moments
     moments.json           the biggest knockout swings, with full win-probability curves
     myths.json             results for claims tested against the match data
 
-All win probabilities in exports are rounded to 3-4 decimals; nothing here is computed
-on the site, so the site and the reports always agree.
+All win probabilities in exports are rounded to 3-4 decimals. The default view's numbers
+come from here; the site recomputes the index from cells.json only for other filters, with
+the same formulas (tests/test_engine_parity.py checks the two agree).
 """
 
 from __future__ import annotations
@@ -25,12 +28,13 @@ import numpy as np
 import pandas as pd
 
 from clutch import config
+from clutch.competitions import TRAINING_COMPETITION, competitions, key_of, pools
 from clutch.metrics.clutch_index import (
+    DEFAULT_MIN_INNINGS,
     HIGH_LEVERAGE,
     INDEX_CENTER,
     INDEX_SCALE,
     KNOCKOUT_SPLITS,
-    MIN_INNINGS,
     QUADRANT_LABELS,
     IndexResult,
 )
@@ -38,7 +42,6 @@ from clutch.metrics.myths import build_myths
 
 log = logging.getLogger(__name__)
 
-COMPETITION_KEYS = {"IPL": "ipl", "ICC": "icc"}
 SPLIT_LABELS = {
     "playoff": "All playoffs",
     "elimination": "Knockouts only (loser goes out)",
@@ -270,16 +273,16 @@ def league_stats(splits_row, role: str) -> dict | None:
 
 
 def build_player_stats(index: IndexResult, splits: pd.DataFrame) -> dict[str, dict]:
-    """{player_id: {competition: {role: {split: stats}}}} for players with knockout innings."""
-    sp = splits.set_index(["player_id", "competition", "role", "split"])
+    """{player_id: {pool: {role: {split: stats}}}} for players with knockout innings."""
+    sp = splits.set_index(["player_id", "pool", "role", "split"])
     out: dict[str, dict] = {}
     for r in index.table.itertuples(index=False):
         row = r._asdict()
         row["index"] = row.pop("index")
         ir = pd.Series(row)
-        comp = COMPETITION_KEYS[ir.competition]
-        role_stats = out.setdefault(ir.player_id, {}).setdefault(comp, {}).setdefault(ir.role, {})
-        here = (ir.player_id, ir.competition, ir.role)
+        pool_stats = out.setdefault(ir.player_id, {}).setdefault(ir.pool, {})
+        role_stats = pool_stats.setdefault(ir.role, {})
+        here = (ir.player_id, ir.pool, ir.role)
         role_stats[ir.split] = split_stats(ir, sp.loc[(*here, ir.split)], ir.role)
         if "league" not in role_stats:
             for split in ("league", "all"):
@@ -295,7 +298,8 @@ def ball_moment(b, matches: pd.DataFrame) -> dict:
     m = matches.loc[b.match_id]
     return {
         "match_id": b.match_id,
-        "competition": COMPETITION_KEYS[m.competition],
+        "competition": key_of(m.competition),
+        "pool": competitions()[m.competition].pool,
         "match": m.match_label,
         "season": int(b.season),
         "stage_label": m.stage_label,
@@ -339,7 +343,7 @@ def over_moments(balls: pd.DataFrame) -> pd.DataFrame:
 
 def over_record(o, matches: pd.DataFrame) -> dict:
     m = matches.loc[o.match_id]
-    competition = COMPETITION_KEYS[m.competition]
+    competition = key_of(m.competition)
     if o.innings_no == 2:
         need, left = int(o.target - o.start_score), int(o.scheduled - o.start_legal)
         situation = f"{need} needed off {left} balls"
@@ -348,6 +352,7 @@ def over_record(o, matches: pd.DataFrame) -> dict:
     return {
         "match_id": o.match_id,
         "competition": competition,
+        "pool": competitions()[m.competition].pool,
         "match": m.match_label,
         "season": int(o.season),
         "stage_label": m.stage_label,
@@ -368,7 +373,8 @@ def over_record(o, matches: pd.DataFrame) -> dict:
 def match_record(m, series: list | None = None) -> dict:
     out = {
         "match_id": m.Index,
-        "competition": COMPETITION_KEYS[m.competition],
+        "competition": key_of(m.competition),
+        "pool": competitions()[m.competition].pool,
         "label": m.match_label,
         "date": clean(m.match_date),
         "season": int(m.season),
@@ -393,8 +399,8 @@ def build_moments(con: duckdb.DuckDBPyConnection, matches: pd.DataFrame) -> dict
     top_overs = overs.reindex(overs.wpa.abs().sort_values(ascending=False).index).head(
         N_MOMENT_OVERS
     )
-    # Season by season: IPL seasons (World Cups are every two years or so).
-    every_over = over_moments(_balls(con, "w.competition = 'IPL'"))
+    # Season by season: IPL seasons (tournaments are every year or two, a handful of games).
+    every_over = over_moments(_balls(con, f"w.competition = '{TRAINING_COMPETITION}'"))
     season_best = every_over.loc[every_over.groupby("season").wpa.apply(lambda s: s.abs().idxmax())]
     ids = sorted(set(top_balls.match_id) | set(top_overs.match_id) | set(season_best.match_id))
     series = wp_series(con, ids)
@@ -444,7 +450,7 @@ def player_pages(
         )
         season_rows: dict[tuple[str, int, str], dict] = {}
         for s in seasons.itertuples():
-            comp = COMPETITION_KEYS[s.competition]
+            comp = key_of(s.competition)
             row = season_rows.setdefault(
                 (comp, int(s.season), s.role),
                 {
@@ -466,7 +472,7 @@ def player_pages(
             log_rows.append(
                 {
                     "match_id": g.match_id,
-                    "competition": COMPETITION_KEYS[g.competition],
+                    "competition": key_of(g.competition),
                     "date": clean(g.match_date),
                     "season": int(g.season),
                     "stage_label": m.stage_label,
@@ -498,9 +504,9 @@ def player_pages(
             ),
             "knockout_matches": log_rows,
             "best_moments": moments,
-            # Per competition, most recent first: IPL franchises, World Cup countries.
+            # Per competition, most recent first: IPL franchises, countries.
             "teams": {
-                COMPETITION_KEYS[comp]: list(dict.fromkeys(g.team))
+                key_of(comp): list(dict.fromkeys(g.team))
                 for comp, g in recent.groupby("competition", sort=True)
             },
         }
@@ -552,18 +558,79 @@ def export_all(
     write_json(out_dir / "moments.json", build_moments(con, matches))
     write_json(out_dir / "meta.json", build_meta(con, index, meta_extra))
     write_json(out_dir / "myths.json", build_myths(con))
+    write_json(out_dir / "cells.json", build_cells(con, ids))
     log.info("Wrote %d player files to %s", len(summaries), out_dir)
 
 
+CELL_FIELDS = [
+    "innings", "balls", "wpa", "wpa_sq", "runs", "balls_faced", "dismissals",
+    "hl_balls", "hl_balls_faced", "hl_runs", "ll_balls_faced", "ll_runs",
+]  # fmt: skip
+
+
+def build_cells(con: duckdb.DuckDBPyConnection, ids: list[str]) -> dict:
+    """Columnar per-season totals for the site's index engine (site/js/engine.js).
+
+    rows: [player, role, competition, season, team, bucket, *CELL_FIELDS], where player,
+    competition and team index into the lists alongside. Players without a knockout
+    innings appear too: they shape the league baseline and the spread of talent.
+    Card-only fields are zeroed for them, which the engine never reads.
+    """
+    cells = con.execute("select * from player_cells order by season, competition, player_id").df()
+    match_cells = con.execute(
+        "select * from player_match_cells order by season, competition, player_id"
+    ).df()
+    players = sorted(set(cells.player_id))
+    teams = sorted(set(cells.team) | set(match_cells.team))
+    comps = [c.key for c in competitions().values()]
+    p_idx = {p: i for i, p in enumerate(players)}
+    t_idx = {t: i for i, t in enumerate(teams)}
+    c_idx = {c.code: comps.index(c.key) for c in competitions().values()}
+    known = set(ids)
+    rows = []
+    for r in cells.itertuples(index=False):
+        full = r.player_id in known
+        values = [
+            int(r.innings),
+            int(r.balls),
+            round(float(r.wpa), 6),
+            float(f"{r.wpa_sq:.7g}"),
+            *(int(getattr(r, f)) if full else 0 for f in CELL_FIELDS[4:]),
+        ]
+        rows.append(
+            [p_idx[r.player_id], r.role, c_idx[r.competition], int(r.season),
+             t_idx[r.team], r.bucket, *values]
+        )  # fmt: skip
+    matches = [
+        [p_idx[r.player_id], c_idx[r.competition], int(r.season), t_idx[r.team], r.bucket,
+         int(r.matches)]
+        for r in match_cells.itertuples(index=False)
+        if r.player_id in known
+    ]  # fmt: skip
+    return {
+        "players": players,
+        "competitions": comps,
+        "teams": teams,
+        "fields": ["player", "role", "competition", "season", "team", "bucket", *CELL_FIELDS],
+        "rows": rows,
+        "match_fields": ["player", "competition", "season", "team", "bucket", "matches"],
+        "matches": matches,
+    }
+
+
 def build_meta(con: duckdb.DuckDBPyConnection, index: IndexResult, extra: dict) -> dict:
-    coverage = con.execute("""
+    coverage = (
+        con.execute("""
         select competition,
                count(*) filter (where not is_excluded)                         as matches,
                count(*) filter (where not is_excluded and stage = 'playoff')   as playoff,
                count(*) filter (where not is_excluded and is_elimination)      as elimination,
                min(season) as first_season, max(season) as last_season
-        from matches group by 1 order by competition = 'ICC', competition
-    """).df()
+        from matches group by 1
+    """)
+        .df()
+        .set_index("competition")
+    )
     balls = con.execute("select count(*) from ball_wpa").fetchone()[0]
     manifests = [config.RAW_DIR / key / "_manifest.json" for key in config.SOURCES]
     dates = [json.loads(m.read_text())["downloaded_at"] for m in manifests if m.exists()]
@@ -575,20 +642,49 @@ def build_meta(con: duckdb.DuckDBPyConnection, index: IndexResult, extra: dict) 
             "license": "Open Data Commons Attribution License",
             "downloaded_at": downloaded,
         },
+        # Display order. Everything on the site that lists competitions or pools reads these.
+        "competitions": [
+            {
+                "key": c.key,
+                "label": c.label,
+                "short_label": c.short_label,
+                "pool": c.pool,
+                "organiser": c.organiser,
+                "league_games": c.league_games,
+            }
+            for c in competitions().values()
+            if c.code in coverage.index
+        ],
+        "pools": [
+            {
+                "key": p.key,
+                "label": p.label,
+                "short_label": p.short_label,
+                "min_innings": p.min_innings,
+                "talent_pool": p.talent_pool,
+                "competitions": [
+                    c.key
+                    for c in competitions().values()
+                    if c.pool == p.key and c.code in coverage.index
+                ],
+            }
+            for p in pools().values()
+        ],
         "coverage": {
-            COMPETITION_KEYS[r.competition]: {
+            c.key: {
                 "matches": int(r.matches),
                 "playoff_matches": int(r.playoff),
                 "elimination_matches": int(r.elimination),
                 "seasons": [int(r.first_season), int(r.last_season)],
             }
-            for r in coverage.itertuples()
-            if r.competition in COMPETITION_KEYS
+            for c in competitions().values()
+            if c.code in coverage.index
+            for r in [coverage.loc[c.code]]
         },
         "balls_with_wpa": int(balls),
         "defaults": {
-            # Per competition: a World Cup has only three knockouts.
-            "min_knockout_innings": {COMPETITION_KEYS[c]: n for c, n in MIN_INNINGS.items()},
+            # The site's minimum-innings filter.
+            "min_knockout_innings": DEFAULT_MIN_INNINGS,
             "split": "playoff",
         },
         "splits": SPLIT_LABELS,
@@ -599,11 +695,11 @@ def build_meta(con: duckdb.DuckDBPyConnection, index: IndexResult, extra: dict) 
             "scale": INDEX_SCALE,
             "high_leverage_threshold": HIGH_LEVERAGE,
             "min_high_leverage_balls": MIN_HIGH_LEVERAGE_BALLS,
+            # Per pool. Its spread and percentiles use players with MIN_INNINGS knockout
+            # innings in that pool (pools[].min_innings).
             "parameters": {
-                COMPETITION_KEYS[comp]: {
-                    k: {kk: clean(vv, 8) for kk, vv in v.items()} for k, v in params.items()
-                }
-                for comp, params in index.params.items()
+                pool: {k: {kk: clean(vv, 8) for kk, vv in v.items()} for k, v in params.items()}
+                for pool, params in index.params.items()
             },
         },
         **extra,

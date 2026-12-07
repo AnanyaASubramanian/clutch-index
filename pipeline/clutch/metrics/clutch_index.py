@@ -17,8 +17,8 @@ Step 2. Credibility weighting (sample-size adjustment)
     real spread between players on every ball they've played, where samples are big
     enough to see it.
 
-    For the T20 World Cup that spread is measured only among players who have played a
-    World Cup knockout. Group games include Associate nations, and the gap between
+    For international cricket that spread is measured only among players who have played
+    an international knockout. Group games include Associate nations, and the gap between
     their players and the Test nations' would otherwise make knockout players look far
     more different from each other than they are, and shrink their records too little.
 
@@ -33,10 +33,10 @@ Step 4. The 0-100 index
     the standard deviation among qualified players (MIN_INNINGS knockout innings), so
     about two-thirds of them land between 35 and 65.
 
-Each competition is indexed on its own: IPL players against IPL players, T20 World Cup
-players against T20 World Cup players. A World Cup has only three knockouts, and the
-most anyone has played is eight, so World Cup players qualify at 3 knockout innings
-rather than the IPL's 6.
+Each pool of competitions (seeds/pools.csv) is indexed on its own: IPL players against
+IPL players, international players (T20 World Cup and Asia Cup T20 together) against
+international players. International tournaments have only a few knockouts each, so
+their spread and percentiles use players with 3 knockout innings rather than the IPL's 6.
 
 Quadrants put knockout WPA per innings (y) against league WPA per innings (x), both
 adjusted the same way, split at zero (average).
@@ -49,11 +49,13 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from clutch.competitions import pools
+
 DEFAULT_MIN_INNINGS = 6
-MIN_INNINGS = {"IPL": DEFAULT_MIN_INNINGS, "ICC": 3}
-# Whose records measure the real spread between players: everyone, or only players
-# with a knockout innings (see Step 2).
-TALENT_POOL = {"IPL": "all", "ICC": "knockout"}
+# Per pool, from seeds/pools.csv. TALENT_POOL: whose records measure the real spread
+# between players, everyone or only players with a knockout innings (see Step 2).
+MIN_INNINGS = {k: p.min_innings for k, p in pools().items()}
+TALENT_POOL = {k: p.talent_pool for k, p in pools().items()}
 HIGH_LEVERAGE = 1.5
 INDEX_CENTER = 50.0
 INDEX_SCALE = 15.0

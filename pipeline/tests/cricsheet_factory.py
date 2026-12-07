@@ -66,6 +66,7 @@ def match(
     season: str | int = 2024,
     teams: tuple[str, str] = ("Alpha", "Beta"),
     overs: int = 20,
+    match_type: str = "T20",
 ) -> dict[str, Any]:
     names: dict[str, set[str]] = {t: set() for t in teams}
     for inn in innings_list:
@@ -85,7 +86,7 @@ def match(
             if event is not None
             else {"name": "Indian Premier League", "match_number": 1},
             "gender": "male",
-            "match_type": "T20",
+            "match_type": match_type,
             "outcome": outcome if outcome is not None else {"winner": teams[0], "by": {"runs": 1}},
             "overs": overs,
             "players": {t: sorted(n) for t, n in names.items()},

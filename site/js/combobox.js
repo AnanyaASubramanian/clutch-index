@@ -2,11 +2,11 @@
 // Used by the header search and the dashboard's Clutch vs Choke search.
 
 import { searchPlayers } from "./data.js";
-import { COMPETITIONS, esc, latestTeam, mainRole, ROLE_TAG } from "./util.js";
+import { esc, POOLS, latestTeam, mainRole, ROLE_TAG } from "./util.js";
 
 /** "BAT · Royal Challengers Bengaluru · India" */
 function describe(player) {
-  const teams = [...new Set(COMPETITIONS.map((c) => latestTeam(player, c)).filter(Boolean))];
+  const teams = [...new Set(POOLS.map((c) => latestTeam(player, c)).filter(Boolean))];
   return [ROLE_TAG[mainRole(player)], ...teams].filter(Boolean).join(" · ");
 }
 

@@ -6,11 +6,12 @@ The Clutch Index measures how cricketers perform under pressure in T20 cricket, 
 knockout matches in particular. A ball-by-ball win-probability model rates how much each
 delivery could swing a match (*leverage*). Each player then gets credit for the
 **Win Probability Added (WPA)** they produce. Comparing a player's WPA in ordinary games
-with their WPA in knockouts, in both the IPL and the men's T20 World Cup, gives the
-Clutch Index.
+with their WPA in knockouts, in the IPL and in international tournaments (the men's T20
+World Cup and T20 Asia Cup), gives the Clutch Index.
 
 > All six phases are built: the pipeline, the win-probability model, the Clutch Index for
-> the IPL (2008–2026) and the men's T20 World Cup (2007–2026), and the website.
+> the IPL (2008–2026), the men's T20 World Cup (2007–2026) and the men's T20 Asia Cup
+> (2016, 2022, 2025), and the website.
 >
 > **Live site:** https://ananyaasubramanian.github.io/clutch-index/
 
@@ -51,30 +52,40 @@ Commons Attribution License.
 | `stage` | Includes | `is_elimination` |
 |---|---|---|
 | `league` | League and group games (World Cup first rounds and Super 8 / 10 / 12 too) | false |
-| `playoff` | Qualifier 1, Eliminator, Qualifier 2, semi-finals, Final | **true**, except Qualifier 1 (its loser gets a second chance) |
+| `playoff` | Qualifier 1, Eliminator, Qualifier 2, semi-finals, Final; Asia Cup Super Four | **true**, except Qualifier 1 and Super Four (losing one game doesn't knock a team out) |
 | `third_place` | The 2010 third-place play-off. Not in either knockout set | false |
 
 Stages come from Cricsheet's `event.stage` field. League games are identified by
 `event.match_number`. If an IPL match has neither field, a fallback rule classifies it by
-date (see `sql/01_match_info.sql`). Anything that still can't be classified goes into
+date (see `sql/01_match_info.sql`). Cricsheet doesn't label the Asia Cup's Super Four:
+in an edition with a group stage, numbered games with no group played after the last group
+game are Super Four games (the `super_round` column of `seeds/competition_info.csv`).
+`reports/edition_stages.csv` shows how every edition was classified, and by which rule.
+Anything that still can't be classified goes into
 `reports/unclassified_matches.csv`, and the pipeline never guesses. Every IPL match
 through 2026 is currently classified.
 
 ### Competitions
 
 Two Cricsheet archives are downloaded: the IPL and every men's T20 international. Only
-the events listed in [`seeds/competitions.csv`](pipeline/seeds/competitions.csv) are kept:
-the IPL (`IPL`) and the men's T20 World Cup (`ICC`). Bilateral T20Is and qualifiers are
-dropped. Cricsheet has no file for one World Cup knockout, the 2024 semi-final between
-South Africa and Afghanistan.
+T20 matches of the events listed in [`seeds/competitions.csv`](pipeline/seeds/competitions.csv)
+are kept: the IPL (`IPL`), the men's T20 World Cup (`T20WC`) and the men's T20 Asia Cup
+(`ASIA_CUP`). Bilateral T20Is and qualifiers are dropped. Everything else about a
+competition lives in [`seeds/competition_info.csv`](pipeline/seeds/competition_info.csv)
+and [`seeds/pools.csv`](pipeline/seeds/pools.csv), so adding one means adding rows, not
+code. Cricsheet has no file for the 2024 World Cup semi-final between South Africa and
+Afghanistan, or for any Afghanistan game at the 2022 and 2025 Asia Cups.
 
-- The win-probability model trains on **IPL matches only** and scores World Cup matches
-  it has never seen: an out-of-sample test, reported in
-  `reports/model/reliability_world_cups.png`.
+- The win-probability model trains on **IPL matches only** and scores every other
+  competition as matches it has never seen: an out-of-sample test, reported in
+  `reports/model/reliability_world_cups.png`. After adding a competition, `make score`
+  scores it with the saved model, no retraining.
 - Scoring levels are tracked per competition: the last 60 IPL matches, or the last 20
-  World Cup matches.
-- Each competition has its own Clutch Index. World Cup players qualify at 3 knockout
-  innings (IPL: 6), since a World Cup has three knockouts.
+  World Cup matches. Asia Cup T20s are few and years apart, so they read the last 20
+  World Cup and Asia Cup matches together.
+- Players are indexed within a *pool*: the IPL, or International (T20 World Cup and Asia
+  Cup T20 together). International players count toward the spread and percentiles at 3
+  knockout innings (IPL: 6), since a tournament has only a few knockouts.
 
 ### Rain-affected and incomplete matches
 
@@ -153,6 +164,7 @@ make serve       # serve site/ at http://127.0.0.1:8000
 make data        # download Cricsheet data and build pipeline/data/clutch.duckdb
 make db          # rebuild the database from already-downloaded files (offline)
 make model       # train and validate the win-probability models (~5 min)
+make score       # score every ball with the saved model, no retraining (new competitions)
 make export      # leverage, WPA, Clutch Index, robustness check; writes site/data/
 make build-data  # download, build, model and export, end to end
 make test        # run the pytest suite
@@ -171,8 +183,8 @@ select stage_label, count(*) from matches where competition = 'IPL' group by 1;
 | Page | What it shows |
 |---|---|
 | Dashboard | Clutch vs Choke chart with a player search (`#/?player=v-kohli` spotlights a player), leaderboard, a Clutch Card, the season's biggest swing |
-| Player Cards | Every player with an IPL playoff or World Cup knockout innings; each has a shareable Clutch Card per competition |
-| Big Moments | The biggest single balls and overs in IPL playoffs and World Cup knockouts, and each IPL season's biggest over |
+| Player Cards | Every player with an IPL playoff or international knockout innings; each has a shareable Clutch Card per pool (IPL, International) |
+| Big Moments | The biggest single balls and overs in IPL playoffs and international knockouts, and each IPL season's biggest over |
 | Myth Busters | Big-game claims tested against the data ([how verdicts are set](pipeline/clutch/metrics/myths.py)) |
 | Method | Plain-language notes on the model, WPA, the index and its limits |
 

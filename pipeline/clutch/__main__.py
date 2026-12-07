@@ -23,6 +23,12 @@ def cmd_model(args: argparse.Namespace) -> None:
     train_all()
 
 
+def cmd_score(args: argparse.Namespace) -> None:
+    from clutch.model.train import score_all
+
+    score_all()
+
+
 def cmd_export(args: argparse.Namespace) -> None:
     from clutch.metrics.run import build_metrics
 
@@ -39,6 +45,11 @@ def main() -> None:
 
     model = sub.add_parser("model", help="train and validate win-probability models")
     model.set_defaults(func=cmd_model)
+
+    score = sub.add_parser(
+        "score", help="win probabilities for every ball from the saved model (no retraining)"
+    )
+    score.set_defaults(func=cmd_score)
 
     export = sub.add_parser(
         "export", help="leverage, WPA, Clutch Index, robustness check, JSON for the site"

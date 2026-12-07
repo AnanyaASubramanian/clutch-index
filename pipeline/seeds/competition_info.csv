@@ -1,0 +1,4 @@
+competition,key,label,short_label,pool,organiser,sort_order,era_window,era_history,league_stage_label,league_games,match_label_prefix,super_round
+IPL,ipl,Indian Premier League,IPL,ipl,BCCI,1,60,IPL,League,league games,,
+T20WC,t20wc,Men's T20 World Cup,T20 World Cup,intl,ICC,2,20,T20WC,Group stage,World Cup group games,World Cup,
+ASIA_CUP,asiacup,Men's T20 Asia Cup,Asia Cup T20,intl,ACC,3,20,T20WC ASIA_CUP,Group stage,Asia Cup group games,Asia Cup,Super Four

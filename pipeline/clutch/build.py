@@ -15,6 +15,7 @@ REPORT_VIEWS = {
     "unclassified_matches.csv": "report_unclassified_matches",
     "rain_affected_innings.csv": "report_rain_affected_innings",
     "knockout_sample_sizes.csv": "report_knockout_sample_sizes",
+    "edition_stages.csv": "report_edition_stages",
 }
 
 SUMMARY_SECTIONS = {
@@ -85,11 +86,30 @@ def write_reports(con: duckdb.DuckDBPyConnection, reports_dir: Path = config.REP
     (reports_dir / "data_summary.md").write_text(summary_markdown(con))
     log.info("Wrote reports/data_summary.md")
 
+    log_editions(con)
     unclassified = con.execute("select count(*) from report_unclassified_matches").fetchone()[0]
     if unclassified:
         log.warning(
             "%d match(es) could not be stage-classified; see unclassified_matches.csv", unclassified
         )
+
+
+def log_editions(con: duckdb.DuckDBPyConnection) -> None:
+    """Log how each edition of the tournaments (everything but the IPL) was staged."""
+    rows = con.execute("""
+        select competition, season,
+               string_agg(matches || ' ' || coalesce(stage_label, stage)
+                          || case when is_elimination then ' (elimination)' else '' end
+                          || ' [' || coalesce(stage_method, 'none') || ']'
+                          || case when excluded > 0 then ', ' || excluded || ' excluded'
+                                  else '' end,
+                          '; ' order by first_match)
+        from report_edition_stages
+        where competition <> 'IPL'
+        group by all order by 1, 2
+    """).fetchall()
+    for comp, season, text in rows:
+        log.info("%s %s: %s", comp, season, text)
 
 
 def summarize(con: duckdb.DuckDBPyConnection) -> str:

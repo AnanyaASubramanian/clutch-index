@@ -1,5 +1,5 @@
-"""Competitions: which events are kept, ICC stage tagging, the ICC era window, and
-chase targets missing from older files."""
+"""Competitions: which events are kept, tournament stage tagging (World Cup, Asia Cup
+Super Four), era windows, and chase targets missing from older files."""
 
 import pytest
 
@@ -27,7 +27,78 @@ def test_only_listed_events_are_kept(build_db):
         }
     )
     rows = dict(con.execute("select match_id, competition from matches").fetchall())
-    assert rows == {"1": "IPL", "2": "ICC", "3": "ICC", "4": "ICC"}
+    assert rows == {"1": "IPL", "2": "T20WC", "3": "T20WC", "4": "T20WC"}
+
+
+ASIA_CUP = "Men's T20 Asia Cup"
+
+
+def asia_cup(date, match_number=None, group=None, stage=None, **kwargs):
+    event = {"name": ASIA_CUP}
+    event |= {"match_number": match_number} if match_number else {}
+    event |= {"group": group} if group else {}
+    event |= {"stage": stage} if stage else {}
+    return two_innings_match(event=event, date=date, **kwargs)
+
+
+def test_asia_cup_super_four_follows_the_group_stage(build_db):
+    con = build_db(
+        {
+            "1": asia_cup("2025-09-10", 1, group="A"),
+            "2": asia_cup("2025-09-12", 2, group="B"),
+            "3": asia_cup("2025-09-20", 3),  # numbered, no group, after the groups
+            "4": asia_cup("2025-09-21", 4),
+            "5": asia_cup("2025-09-28", stage="Final"),
+        }
+    )
+    rows = {
+        r[0]: r[1:]
+        for r in con.execute(
+            "select match_id, stage, stage_label, is_elimination, stage_method from matches"
+        ).fetchall()
+    }
+    assert rows["1"][:3] == ("league", "Group stage", False)
+    assert rows["3"] == ("playoff", "Super Four", False, "super_round_after_groups")
+    assert rows["4"][:3] == ("playoff", "Super Four", False)
+    assert rows["5"][:3] == ("playoff", "Final", True)
+
+
+def test_asia_cup_without_groups_is_a_round_robin(build_db):
+    # 2016: every team played every other team, then a final. No Super Four.
+    con = build_db(
+        {
+            "1": asia_cup("2016-02-24", 1),
+            "2": asia_cup("2016-03-04", 10),
+            "3": asia_cup("2016-03-06", stage="Final"),
+        }
+    )
+    stages = dict(con.execute("select match_id, stage from matches").fetchall())
+    assert stages == {"1": "league", "2": "league", "3": "playoff"}
+
+
+def test_qualifiers_filed_under_the_main_event_are_excluded(build_db):
+    # seeds/match_stage_overrides.csv marks the 2016 qualifying round by match id.
+    con = build_db({"966735": asia_cup("2016-02-19", 2), "966745": asia_cup("2016-02-24", 1)})
+    rows = dict(con.execute("select match_id, exclusion_reason from matches").fetchall())
+    assert rows == {"966735": "qualifier", "966745": None}
+
+
+def test_fifty_over_asia_cups_are_left_out(build_db):
+    odi = asia_cup("2023-09-02", 1, match_type="ODI")
+    con = build_db({"1": odi, "2": asia_cup("2022-08-28", 1)})
+    assert dict(con.execute("select match_id, competition from matches").fetchall()) == {
+        "2": "ASIA_CUP"
+    }
+
+
+def test_asia_cup_era_reads_world_cup_and_asia_cup_games(build_db):
+    games = {str(100 + i): world_cup(date=f"2024-05-{i + 1:02d}") for i in range(5)}
+    games |= {"200": asia_cup("2024-06-01", 1, runs1=2)}
+    games |= {"201": asia_cup("2024-06-02", 2)}
+    con = build_db(games)
+    era = dict(con.execute("select match_id, era_matches from match_era").fetchall())
+    assert era["201"] == 6  # five World Cup games and one Asia Cup game
+    assert era["104"] == 4  # World Cup eras never read Asia Cup games
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-import { COMP_LABEL, esc, latestTeam, oversText, pct, prob, ROLE } from "./util.js";
+import { esc, POOL_LABEL, POOLS, latestTeam, oversText, pct, prob, ROLE } from "./util.js";
 import { showTooltip, hideTooltip, tipHtml } from "./tooltip.js";
 
 export function chartTable(headers, rows) {
@@ -87,7 +87,7 @@ export function quadrant(host, points, state, { selected, spotlight, select }) {
       .attr("class", "dot")
       .attr("transform", (p) => `translate(${x(p.x)},${y(p.y)})`)
       .attr("role", "button").attr("tabindex", 0)
-      .attr("aria-label", (p) => `Show Clutch Card for ${p.player.name}, ${p.competition.toUpperCase()}`)
+      .attr("aria-label", (p) => `Show Clutch Card for ${p.player.name}, ${POOL_LABEL[p.competition]}`)
       .on("click", (_, p) => {
         select(p);
         hideTooltip();
@@ -98,15 +98,16 @@ export function quadrant(host, points, state, { selected, spotlight, select }) {
         }
       });
     const tip = (event, p) => showTooltip(tipHtml(esc(p.player.name), [
-      ["Team / role", `${esc(latestTeam(p.player, p.competition) || COMP_LABEL[p.competition])} · ${ROLE[state.role]}`],
-      ["Competition", COMP_LABEL[p.competition]],
+      ["Team / role", `${esc(latestTeam(p.player, p.competition) || POOL_LABEL[p.competition])} · ${ROLE[state.role]}`],
+      ["Competition", POOL_LABEL[p.competition]],
       ["League WPA / innings", pct(p.x)], ["Knockout WPA / innings", pct(p.y)],
       ["Knockout innings", p.stats.innings], ["Clutch Index", p.stats.clutch_index],
     ]), event);
     marks.on("pointerenter pointermove focus", tip).on("pointerleave blur", hideTooltip);
     marks.append("circle").attr("class", "ring").attr("r", 9);
-    marks.filter((p) => p.competition === "ipl").append("circle").attr("class", "mark").attr("r", 6);
-    marks.filter((p) => p.competition !== "ipl").append("rect")
+    // The first pool (the IPL) is drawn as circles, every other pool as squares.
+    marks.filter((p) => p.competition === POOLS[0]).append("circle").attr("class", "mark").attr("r", 6);
+    marks.filter((p) => p.competition !== POOLS[0]).append("rect")
       .attr("class", "icc-mark").attr("x", -6).attr("y", -6).attr("width", 12).attr("height", 12).attr("rx", 3);
 
     // Labels: the spotlit player's always, then the top names whose boxes don't collide.
@@ -124,7 +125,7 @@ export function quadrant(host, points, state, { selected, spotlight, select }) {
         const offset = isSpot ? 14 : 10;
         const label = labels.append("text").attr("class", `dot-label${isSpot ? " spot-label" : ""}`)
           .attr("text-anchor", anchor).attr("x", px + (anchor === "end" ? -offset : offset)).attr("y", py + 4)
-          .text(forced.length > 1 ? `${p.player.name} · ${COMP_LABEL[p.competition]}` : p.player.name);
+          .text(forced.length > 1 ? `${p.player.name} · ${POOL_LABEL[p.competition]}` : p.player.name);
         let box = label.node().getBBox();
         if (isSpot && (box.x < left || box.x + box.width > right)) {
           const flipped = anchor === "end" ? "start" : "end";

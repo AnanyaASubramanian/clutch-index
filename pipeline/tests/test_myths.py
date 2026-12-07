@@ -116,13 +116,13 @@ def test_transfer_myth_pairs_each_players_ipl_and_world_cup_knockouts():
     # "short" has too few World Cup knockouts and would break the pattern.
     players = [("a", 0.1), ("b", 0.0), ("c", -0.1), ("d", 0.05), ("short", 0.3)]
     for p, skill in players:
-        for comp in ("IPL", "ICC"):
-            n_ko = 2 if (p == "short" and comp == "ICC") else 3
+        for comp in ("ipl", "intl"):
+            n_ko = 2 if (p == "short" and comp == "intl") else 3
             ko_skill = -skill if p == "short" else skill
             for role in ("bat", "bowl"):
                 rows += [(p, role, comp, "playoff", ko_skill)] * n_ko
                 rows += [(p, role, comp, "league", skill / 2), (p, role, comp, "league", skill)]
-    innings = pd.DataFrame(rows, columns=["player_id", "role", "competition", "stage", "wpa"])
+    innings = pd.DataFrame(rows, columns=["player_id", "role", "pool", "stage", "wpa"])
     myth = transfer_myth(innings, min_innings=3)
     assert myth["chart"]["series"][0]["n"] == [4, 4]
     assert myth["chart"]["series"][0]["values"] == [1.0, 1.0]

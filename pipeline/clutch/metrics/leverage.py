@@ -14,7 +14,7 @@ to the hypothetical state after that outcome, with finished states (target reach
 all out, overs up) handled exactly as for real balls.
 
 The outcome mix and the 1.0 baseline both come from IPL balls, like the model, so a
-World Cup ball's leverage is on the same scale as an IPL ball's.
+World Cup or Asia Cup ball's leverage is on the same scale as an IPL ball's.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from clutch.competitions import TRAINING_COMPETITION
 from clutch.model.wp import WinProbability
 
 log = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ PHASE_SQL = """
          else 'death' end
 """
 CHUNK = 150_000
-REFERENCE_COMPETITION = "IPL"
+REFERENCE_COMPETITION = TRAINING_COMPETITION
 
 
 def outcome_distribution(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:

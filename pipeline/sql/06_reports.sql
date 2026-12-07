@@ -62,7 +62,7 @@ create or replace view report_match_counts as
 select
     competition,
     count(*)                                                      as matches,
-    count(*) filter (where is_excluded)                           as excluded_no_result,
+    count(*) filter (where is_excluded)                           as excluded,
     count(*) filter (where not is_excluded and stage = 'league')  as league,
     count(*) filter (where not is_excluded and stage = 'playoff') as playoff,
     count(*) filter (where not is_excluded and is_elimination)    as elimination,
@@ -112,3 +112,22 @@ select
 from report_knockout_sample_sizes s, t
 group by all
 order by s.role, t.min_innings;
+
+-- How every edition's matches were staged, and by which rule: Cricsheet's event.stage, the
+-- IPL playoff fallback, the second-round rule (Asia Cup Super Four), a hand override, or
+-- a numbered league / group game.
+create or replace view report_edition_stages as
+select
+    competition,
+    season,
+    coalesce(stage, 'UNCLASSIFIED')     as stage,
+    stage_label,
+    is_elimination,
+    stage_method,
+    count(*)                            as matches,
+    count(*) filter (where is_excluded) as excluded,
+    min(match_date)                     as first_match,
+    max(match_date)                     as last_match
+from matches
+group by all
+order by competition, season, first_match, stage_label;

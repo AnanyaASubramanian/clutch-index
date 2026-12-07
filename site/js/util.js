@@ -75,16 +75,43 @@ export function debounce(fn, ms) {
   };
 }
 
-export const COMPETITIONS = ["ipl", "icc"];
-export const COMP_LABEL = { ipl: "IPL", icc: "ICC" };
-/** What a competition's non-knockout games are called. */
-export const LEAGUE_LABEL = { ipl: "league games", icc: "World Cup group games" };
+// Competitions and pools come from meta.json (setLabels runs before anything renders), so
+// a competition added to the pipeline's seeds shows up here without code changes.
+// A pool is a set of competitions indexed together: the IPL, and International.
+export const POOLS = [];
+export const POOL_LABEL = {};
+export const POOL_SHORT = {};
+export const COMPETITIONS = [];
+export const COMP_LABEL = {};
+export const COMP_POOL = {};
+/** What a pool's non-knockout games are called. */
+export const LEAGUE_LABEL = {};
+/** Each pool's own minimum knockout innings (what its spread and percentiles use). */
+export const POOL_MIN = {};
+
+export function setLabels(meta) {
+  for (const pool of meta.pools) {
+    POOLS.push(pool.key);
+    POOL_LABEL[pool.key] = pool.label;
+    POOL_SHORT[pool.key] = pool.short_label;
+    POOL_MIN[pool.key] = pool.min_innings;
+  }
+  for (const c of meta.competitions) {
+    COMPETITIONS.push(c.key);
+    COMP_LABEL[c.key] = c.short_label;
+    COMP_POOL[c.key] = c.pool;
+  }
+  for (const pool of meta.pools) {
+    const own = meta.competitions.filter((c) => c.pool === pool.key);
+    LEAGUE_LABEL[pool.key] = own.length === 1 ? own[0].league_games : "group games";
+  }
+}
 
 /** The player's stats for one role and split (playoff, elimination, league, all). */
-export const statsFor = (player, role, split, competition = "ipl") => player?.stats?.[competition]?.[role]?.[split] ?? null;
+export const statsFor = (player, role, split, pool = "ipl") => player?.stats?.[pool]?.[role]?.[split] ?? null;
 
-/** Competitions the player has knockout stats in, IPL first. */
-export const competitionsOf = (player) => COMPETITIONS.filter((c) => player.stats[c]);
+/** Pools the player has knockout stats in, IPL first. */
+export const competitionsOf = (player) => POOLS.filter((c) => player.stats[c]);
 
 /** Roles the player has knockout stats in, in any competition. */
 export const roles = (player) => ["bat", "bowl"].filter((r) => competitionsOf(player).some((c) => player.stats[c][r]));
@@ -97,12 +124,12 @@ export function mainRole(player) {
   return roles(player).sort((a, b) => knockouts(player, b) - knockouts(player, a))[0];
 }
 
-/** The minimum knockout innings for a competition: the one chosen, or its default. */
-export const minimumFor = (state, meta, competition) => state.min ?? meta.defaults.min_knockout_innings[competition];
+/** The minimum knockout innings for a pool: the one chosen, or the pool's default. */
+export const minimumFor = (state, meta, pool) => state.min ?? POOL_MIN[pool];
 
-/** Most recent team in a competition (IPL franchise or country), or in any competition. */
-export const latestTeam = (player, competition) =>
-  (competition ? player.teams?.[competition]?.[0] : null)
+/** Most recent team in a pool (IPL franchise or country), or in any competition. */
+export const latestTeam = (player, pool) =>
+  (pool ? COMPETITIONS.filter((c) => COMP_POOL[c] === pool).map((c) => player.teams?.[c]?.[0]).find(Boolean) : null)
   ?? COMPETITIONS.map((c) => player.teams?.[c]?.[0]).find(Boolean) ?? "";
 
 /** Possessive of a team name: "Mumbai Indians" -> "Mumbai Indians’", "Gujarat Lions" -> "Gujarat Lions’". */

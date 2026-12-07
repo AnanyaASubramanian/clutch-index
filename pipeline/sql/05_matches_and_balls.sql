@@ -63,6 +63,9 @@ select
         when outcome_result = 'no result' then 'no_result'
         when team_batting_second is null  then 'incomplete'
         when outcome_method = 'Awarded'   then 'awarded'
+        -- Qualifying-round games filed under a main event (seeds/match_stage_overrides.csv).
+        -- Qualifiers with their own event name are never loaded, so these go too.
+        when stage = 'qualifier'          then 'qualifier'
     end                                          as exclusion_reason,
     exclusion_reason is not null                 as is_excluded
 from joined;

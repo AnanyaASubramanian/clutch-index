@@ -2,7 +2,7 @@ import { clutchCard } from "./card.js";
 import { playerCombobox } from "./combobox.js";
 import { loadCore, loadMoments, loadMyths } from "./data.js";
 import { hideTooltip } from "./tooltip.js";
-import { COMP_LABEL, competitionsOf, dashboardHash, esc, mainRole, statsFor } from "./util.js";
+import { competitionsOf, dashboardHash, esc, mainRole, POOL_LABEL, POOLS, setLabels, statsFor } from "./util.js";
 import { dashboard } from "./views/dashboard.js";
 import { methodView } from "./views/method.js";
 import { momentsView } from "./views/moments.js";
@@ -23,7 +23,8 @@ function route() {
     params,
     role: params.get("role") === "bowl" ? "bowl" : "bat",
     split: params.get("split") === "elimination" ? "elimination" : "playoff",
-    comp: ["ipl", "icc"].includes(params.get("comp")) ? params.get("comp") : "all",
+    // "icc" is the old name for the International view, kept so shared links still work.
+    comp: params.get("comp") === "icc" ? "intl" : POOLS.includes(params.get("comp")) ? params.get("comp") : "all",
     // null: each competition uses its own default (meta.defaults.min_knockout_innings).
     min: Number.isInteger(min) && min >= 1 && min <= 999 ? min : null,
     // Dashboard only: the player picked in the chart search or by clicking a dot.
@@ -50,7 +51,7 @@ function playerPage(player, state) {
   const stats = statsFor(player, role, split, competition);
   const switcher = comps.length > 1 ? `<nav class="segmented comp-switch" aria-label="Competition">
     ${comps.map((c) => `<a class="segment" href="#/player/${esc(player.slug)}?comp=${c}&role=${role}&split=${split}"
-      ${c === competition ? 'aria-current="true"' : ""}>${COMP_LABEL[c]} knockouts</a>`).join("")}</nav>` : "";
+      ${c === competition ? 'aria-current="true"' : ""}>${POOL_LABEL[c]} knockouts</a>`).join("")}</nav>` : "";
   if (!stats) {
     empty(esc(player.name), "No knockout innings for this role and stage. Try All playoffs.");
     return;
@@ -163,6 +164,7 @@ try {
   [core, moments, myths] = await Promise.all([
     loadCore(), loadMoments().catch(() => null), loadMyths().catch(() => null),
   ]);
+  setLabels(core.meta);
   const updated = core.meta.source.downloaded_at;
   if (updated) {
     document.querySelector("#data-date").textContent =

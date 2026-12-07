@@ -31,6 +31,7 @@ select
     b.season,
     b.match_date,
     b.competition,
+    ci.pool,
     b.stage,
     b.is_elimination,
     b.batting_team,
@@ -66,7 +67,8 @@ select
 from balls b
 join ball_wp w       using (match_id, innings_no, ball_seq)
 join ball_leverage l using (match_id, innings_no, ball_seq)
-left join outs o     using (match_id, innings_no, ball_seq);
+left join outs o     using (match_id, innings_no, ball_seq)
+join competition_info ci on ci.competition = b.competition;
 
 create or replace table player_balls as
 with ledger as (
@@ -96,7 +98,7 @@ with ledger as (
     from ball_wpa
 )
 select
-    match_id, innings_no, ball_seq, season, match_date, competition, stage, is_elimination,
+    match_id, innings_no, ball_seq, season, match_date, competition, pool, stage, is_elimination,
     player_id, role, team, opponent, credit as wpa, credit_oos as wpa_oos,
     leverage, runs, faced, dismissal,
     leverage >= getvariable('high_leverage') as high_leverage

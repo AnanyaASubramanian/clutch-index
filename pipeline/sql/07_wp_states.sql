@@ -4,17 +4,24 @@
 --   wp_states   one row per in-scope ball: game state before and after it, plus the label
 
 -- Era: average first-innings total of the previous N completed, full-length matches in
--- the same competition, using only matches played on an EARLIER date, so a model never
--- sees results from the day it is predicting.
+-- the competitions listed in the match's era_history (seeds/competition_info.csv; usually
+-- just its own), using only matches played on an EARLIER date, so a model never sees
+-- results from the day it is predicting.
 --   IPL  N = 60, about one season.
---   ICC  N = 20. World Cups come every two years or so, and conditions change between
+--   T20 World Cup  N = 20. World Cups come every two years or so, and conditions change between
 --        them (slow pitches in 2024, record scoring in 2026), so a short window tracks
 --        each tournament once it is under way. 20 gave the smallest season-by-season
 --        bias of the windows tried (15-60).
+--   Asia Cup T20  N = 20, from T20 World Cup and Asia Cup games together: there are only
+--        a few Asia Cup T20s, years apart, so on their own they'd be stale or missing.
+--        World Cup eras don't read Asia Cup games, so their numbers are unchanged.
 -- Before 20 matches of history exist (the start of IPL 2008 and the 2007 World Cup), the
 -- average is padded toward a 160-run prior.
 create or replace table match_era as
-with window_size(competition, n_matches) as (values ('IPL', 60), ('ICC', 20)),
+with window_size as (
+    select competition, era_window as n_matches, unnest(string_split(era_history, ' ')) as source
+    from competition_info
+),
 completed_first_innings as (
     select match_id, competition, match_date, inn1_runs
     from matches
@@ -25,7 +32,7 @@ history as (
     from matches m
     join window_size w using (competition)
     join completed_first_innings f
-      on f.competition = m.competition and f.match_date < m.match_date
+      on f.competition = w.source and f.match_date < m.match_date
     qualify row_number() over (
         partition by m.match_id order by f.match_date desc, f.match_id desc
     ) <= any_value(w.n_matches) over (partition by m.match_id)

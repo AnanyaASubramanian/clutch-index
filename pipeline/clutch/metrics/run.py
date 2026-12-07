@@ -15,7 +15,10 @@ from clutch.metrics import robustness
 from clutch.metrics.clutch_index import (
     DEFAULT_MIN_INNINGS,
     HIGH_LEVERAGE,
+    MIN_INNINGS,
     QUADRANT_LABELS,
+    TALENT_POOL,
+    IndexResult,
     compute_index,
 )
 from clutch.metrics.leverage import build_leverage
@@ -128,7 +131,7 @@ def model_disagreement(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                sum(abs(wpa - wpa_oos))          as total_abs_diff,
                avg(abs(wpa))                    as mean_abs_wpa,
                corr(wpa, wpa_oos)               as correlation
-        from ball_wpa where stage = 'playoff'
+        from ball_wpa where stage = 'playoff' and competition = 'IPL'
         group by 1 order by 1
     """).df()
 
@@ -193,8 +196,13 @@ def write_reports(
         "weight", "adj_per_innings", "index", "index_p10", "index_p90", "percentile", "qualified",
         "league_innings", "league_per_innings", "quadrant",
     ]  # fmt: skip
-    board = board[cols].sort_values(["split", "role", "index"], ascending=[True, True, False])
-    board.round(5).to_csv(report_dir / "clutch_index_ipl.csv", index=False)
+    board = board[["competition", *cols]].sort_values(
+        ["competition", "split", "role", "index"], ascending=[True, True, True, False]
+    )
+    for comp, rows in board.groupby("competition"):
+        rows.drop(columns="competition").round(5).to_csv(
+            report_dir / f"clutch_index_{comp.lower()}.csv", index=False
+        )
     cmp.summary.round(4).to_csv(report_dir / "robustness.csv", index=False)
     cmp.movers.round(4).to_csv(report_dir / "robustness_movers.csv", index=False)
     disagreement.round(5).to_csv(report_dir / "model_disagreement.csv", index=False)
@@ -212,21 +220,41 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
     log.info("WPA and player tables")
     build.run_metrics_sql(con, HIGH_LEVERAGE)
 
-    pb, ps, pm, names = load_tables(con)
-    log.info("Clutch Index")
-    index = compute_index(pb, ps)
-    log.info("Robustness check (includes a %d-resample bootstrap)", robustness.BOOTSTRAP_RESAMPLES)
-    cmp, ranges = robustness.run(pb, ps, pm, names)
-    index.table = index.table.merge(ranges, on=["player_id", "role", "split"], how="left")
+    # The out-of-season comparison is IPL only: World Cup balls were never in training,
+    # so their final and out-of-season win probabilities are the same. The knockout
+    # resampling behind each player's index range runs for every competition.
+    tables, params, splits = [], {}, []
+    cmp = None
+    for comp, min_innings in MIN_INNINGS.items():
+        pb, ps, pm, names = load_tables(con, comp)
+        if pb.empty:
+            continue
+        log.info("Clutch Index: %s", comp)
+        index = compute_index(pb, ps, min_innings=min_innings, talent_pool=TALENT_POOL[comp])
+        if comp == "IPL":
+            log.info(
+                "Robustness check (includes a %d-resample bootstrap)",
+                robustness.BOOTSTRAP_RESAMPLES,
+            )
+            cmp, ranges = robustness.run(pb, ps, pm, names)
+        else:
+            log.info("Index ranges (%d resamples)", robustness.BOOTSTRAP_RESAMPLES)
+            _, ranges = robustness.bootstrap_rank_stability(
+                pb, ps, pm, index.table, min_innings=min_innings, talent_pool=TALENT_POOL[comp]
+            )
+        table = index.table.merge(ranges, on=["player_id", "role", "split"], how="left")
+        tables.append(table.assign(competition=comp))
+        params[comp] = index.params
+        splits.append(ps)
+    combined = IndexResult(pd.concat(tables, ignore_index=True), params)
     disagreement = model_disagreement(con)
-    write_reports(index.table, cmp, disagreement, names)
+    write_reports(combined.table, cmp, disagreement, names)
 
     card = json.loads((config.REPORTS_DIR / "model" / "model_card.json").read_text())
     extra = {
         "model": card,
         "robustness": method_page_summary(cmp, disagreement),
     }
-    index.table["competition"] = "IPL"
-    export.export_all(con, index, ps, extra, out_dir)
+    export.export_all(con, combined, pd.concat(splits, ignore_index=True), extra, out_dir)
     con.close()
     log.info("Wrote %s and %s", REPORT_DIR.relative_to(config.PIPELINE_DIR), out_dir)

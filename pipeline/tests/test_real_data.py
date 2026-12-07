@@ -160,10 +160,11 @@ needs_metrics = pytest.mark.skipif(not _metrics_exist(), reason="run `make expor
 
 @needs_metrics
 def test_leverage_averages_one_and_peaks_at_famous_finishes(con):
+    # The 1.0 baseline is the average IPL ball; World Cup balls are on the same scale.
     mean, top = con.execute("""
-        select avg(leverage),
-               arg_max(ball_seq, leverage) filter (where match_id = '1370353' and innings_no = 2)
-        from ball_leverage
+        select avg(leverage) filter (where s.competition = 'IPL'),
+               arg_max(l.ball_seq, leverage) filter (where match_id = '1370353' and innings_no = 2)
+        from ball_leverage l join wp_states s using (match_id, innings_no, ball_seq)
     """).fetchone()
     assert mean == pytest.approx(1.0)
     last = con.execute(
@@ -192,18 +193,22 @@ def test_exported_json_is_consistent():
     players = json.loads((data / "players.json").read_text())
     meta = json.loads((data / "meta.json").read_text())
     assert len({p["slug"] for p in players}) == len(players)
-    assert meta["defaults"]["min_knockout_innings"] == 6
-    qualified = 0
+    minimum = meta["defaults"]["min_knockout_innings"]
+    assert minimum == {"ipl": 6, "icc": 3}
+    qualified = {"ipl": 0, "icc": 0}
     for p in players:
         assert (data / "players" / f"{p['id']}.json").exists()
-        for role in p["stats"]["ipl"].values():
-            for split in meta["knockout_splits"]:
-                s = role.get(split)
-                if s is None:
-                    continue
-                assert 0 <= s["clutch_index"] <= 100
-                lo, hi = s["clutch_index_range"]
-                assert lo is None or lo <= hi
-                assert s["quadrant"] in meta["quadrants"]
-                qualified += s["innings"] >= 6
-    assert qualified > 100
+        assert p["stats"], p["name"]
+        for comp, roles in p["stats"].items():
+            for role in roles.values():
+                for split in meta["knockout_splits"]:
+                    s = role.get(split)
+                    if s is None:
+                        continue
+                    assert 0 <= s["clutch_index"] <= 100
+                    lo, hi = s["clutch_index_range"]
+                    assert lo is None or lo <= hi
+                    assert s["quadrant"] in meta["quadrants"]
+                    qualified[comp] += s["innings"] >= minimum[comp]
+    assert qualified["ipl"] > 100
+    assert qualified["icc"] > 50

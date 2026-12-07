@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from clutch.metrics.clutch_index import KNOCKOUT_SPLITS, compute_index
+from clutch.metrics.clutch_index import DEFAULT_MIN_INNINGS, KNOCKOUT_SPLITS, compute_index
 
 TOP_N = 25
 N_MOVERS = 10
@@ -117,6 +117,8 @@ def bootstrap_rank_stability(
     final: pd.DataFrame,
     resamples: int = BOOTSTRAP_RESAMPLES,
     seed: int = 0,
+    min_innings: int = DEFAULT_MIN_INNINGS,
+    talent_pool: str = "all",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """How much the index moves when the knockouts themselves are resampled.
 
@@ -150,7 +152,12 @@ def bootstrap_rank_stability(
             )
             agg = agg[agg.innings > 0].reset_index()
             splits.append(agg.assign(split=split))
-        boot = compute_index(pd.concat([rest, balls]), pd.concat(splits)).table
+        boot = compute_index(
+            pd.concat([rest, balls]),
+            pd.concat(splits),
+            min_innings=min_innings,
+            talent_pool=talent_pool,
+        ).table
         boot = boot.set_index(["player_id", "role", "split"])["index"]
         draws.append(boot)
         for split, role in VIEWS:

@@ -32,12 +32,15 @@ select
 from player_balls
 group by all;
 
--- Readable match labels for reports and the site.
+-- Readable match labels for reports and the site: "2016 Final, ..." for the IPL,
+-- "2016 World Cup final, ..." for the T20 World Cup.
 create or replace view match_labels as
 select
     match_id,
-    season || ' ' || coalesce(stage_label, 'League') || ', '
-        || team_batting_first || ' v ' || team_batting_second  as match_label
+    season || ' '
+        || case when competition = 'ICC' then 'World Cup ' || lower(coalesce(stage_label, 'group stage'))
+                else coalesce(stage_label, 'League') end
+        || ', ' || team_batting_first || ' v ' || team_batting_second  as match_label
 from matches;
 
 create or replace table player_splits as

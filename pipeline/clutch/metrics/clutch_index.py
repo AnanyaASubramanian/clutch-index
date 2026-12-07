@@ -17,6 +17,11 @@ Step 2. Credibility weighting (sample-size adjustment)
     real spread between players on every ball they've played, where samples are big
     enough to see it.
 
+    For the T20 World Cup that spread is measured only among players who have played a
+    World Cup knockout. Group games include Associate nations, and the gap between
+    their players and the Test nations' would otherwise make knockout players look far
+    more different from each other than they are, and shrink their records too little.
+
 Step 3. Per innings
     adjusted rate x the player's knockout balls per innings, i.e. the win probability
     they typically add in a knockout. An opener facing 25 balls a game gets more chances
@@ -25,8 +30,13 @@ Step 3. Per innings
 Step 4. The 0-100 index
     index = 50 + 15 x (adjusted WPA per knockout innings / spread among qualified players)
     clipped to 0-100. 50 means exactly average: no win probability added. The spread is
-    the standard deviation among players with at least DEFAULT_MIN_INNINGS knockout
-    innings, so about two-thirds of qualified players land between 35 and 65.
+    the standard deviation among qualified players (MIN_INNINGS knockout innings), so
+    about two-thirds of them land between 35 and 65.
+
+Each competition is indexed on its own: IPL players against IPL players, T20 World Cup
+players against T20 World Cup players. A World Cup has only three knockouts, and the
+most anyone has played is eight, so World Cup players qualify at 3 knockout innings
+rather than the IPL's 6.
 
 Quadrants put knockout WPA per innings (y) against league WPA per innings (x), both
 adjusted the same way, split at zero (average).
@@ -40,6 +50,10 @@ import numpy as np
 import pandas as pd
 
 DEFAULT_MIN_INNINGS = 6
+MIN_INNINGS = {"IPL": DEFAULT_MIN_INNINGS, "ICC": 3}
+# Whose records measure the real spread between players: everyone, or only players
+# with a knockout innings (see Step 2).
+TALENT_POOL = {"IPL": "all", "ICC": "knockout"}
 HIGH_LEVERAGE = 1.5
 INDEX_CENTER = 50.0
 INDEX_SCALE = 15.0
@@ -156,6 +170,7 @@ def compute_index(
     player_splits: pd.DataFrame,
     wpa_col: str = "wpa",
     min_innings: int = DEFAULT_MIN_INNINGS,
+    talent_pool: str = "all",
 ) -> IndexResult:
     """Clutch Index for every player with knockout innings, per role and knockout split.
 
@@ -167,6 +182,9 @@ def compute_index(
         pb = player_balls[player_balls.role == role]
         ps = player_splits[player_splits.role == role]
         all_rates = ps[ps.split == "all"].copy()
+        if talent_pool == "knockout":
+            knockout_players = ps.player_id[ps.split.isin(KNOCKOUT_SPLITS)].unique()
+            all_rates = all_rates[all_rates.player_id.isin(knockout_players)].copy()
         all_rates.attrs["sigma2"] = within_variance(pb[wpa_col].to_numpy(), pb.player_id)
 
         league = ps[ps.split == "league"]

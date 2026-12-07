@@ -6,7 +6,8 @@ function tile(label, value, sample = "") {
     ${sample ? `<div class="k">${sample}</div>` : ""}</div>`;
 }
 
-export function clutchCard({ player, competition, stats, quadrant }, { role, split }, meta) {
+/** options.focus: a player slug, to offer a "Focus" button that shows only them on the chart. */
+export function clutchCard({ player, competition, stats, quadrant }, { role, split }, meta, options = {}) {
   const path = `#/player/${esc(player.slug)}?role=${role}&split=${split}&comp=${esc(competition)}`;
   const [lo, hi] = stats.clutch_index_range ?? [];
   const league = statsFor(player, role, "league", competition);
@@ -39,7 +40,10 @@ export function clutchCard({ player, competition, stats, quadrant }, { role, spl
         all?.pressure_gap == null ? "" : "High vs lower leverage")}
     </div>
     <p class="card-note">${summary}</p>
-    <button type="button" class="button" data-share="${path}">Share card</button>
-    <span class="share-status" role="status" hidden></span>
+    <div class="card-actions">
+      ${options.focus ? `<button type="button" class="button" data-focus="${esc(options.focus)}">Focus on chart</button>` : ""}
+      <button type="button" class="button" data-share="${path}">Share card</button>
+      <span class="share-status" role="status" hidden></span>
+    </div>
   </aside>`;
 }

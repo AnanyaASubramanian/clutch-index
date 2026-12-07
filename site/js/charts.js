@@ -34,18 +34,22 @@ function responsive(host, height, label, draw, interactive = false) {
 }
 
 /**
- * The Clutch vs Choke scatter. selected() is the key of the dot whose card is showing;
- * spotlight() is the id of a player picked in the search, whose dots stand out while
- * every other dot fades. refresh() re-applies both without redrawing the chart.
+ * The Clutch vs Choke scatter. points: every player the filters show; they set the axes and
+ * the average lines. focus: one player's points (one per pool), or null. In focus mode only
+ * the focus points are drawn, labelled and ringed, joined by a line when there are several,
+ * at their true place against everyone else's average. selected() is the key of the point
+ * whose Clutch Card is showing; refresh() re-applies it without redrawing.
  */
-export function quadrant(host, points, state, { selected, spotlight, select }) {
+export function quadrant(host, points, state, { focus = null, selected, select }) {
   let refresh = () => {};
+  const drawn = focus ?? points;
+  const base = points.length ? points : drawn;
   const dispose = responsive(host, 464, "Clutch vs Choke. Adjusted knockout WPA against league WPA per innings.", (d3, svg, width, height) => {
     const left = 28, right = width - 2, top = 0, bottom = height - 24;
-    const meanX = d3.mean(points, (p) => p.x), meanY = d3.mean(points, (p) => p.y);
+    const meanX = d3.mean(base, (p) => p.x), meanY = d3.mean(base, (p) => p.y);
     // Leave room around real player positions for the corner labels and outer points.
     const scale = (key, mean, range) => {
-      const radius = Math.max(0.005, d3.max(points, (p) => Math.abs(p[key] - mean))) * 1.23;
+      const radius = Math.max(0.005, d3.max([...base, ...drawn], (p) => Math.abs(p[key] - mean))) * 1.23;
       return d3.scaleLinear().domain([mean - radius, mean + radius]).range(range);
     };
     const x = scale("x", meanX, [left, right]);
@@ -83,8 +87,12 @@ export function quadrant(host, points, state, { selected, spotlight, select }) {
     svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
       .attr("transform", `translate(12,${bottom / 2}) rotate(-90)`).text("Knockout WPA →");
 
-    const marks = svg.selectAll("g.dot").data(points, (p) => p.key).join("g")
-      .attr("class", "dot")
+    if (focus && focus.length > 1) {
+      svg.append("path").attr("class", "focus-link")
+        .attr("d", d3.line()(focus.map((p) => [x(p.x), y(p.y)])));
+    }
+    const marks = svg.selectAll("g.dot").data(drawn, (p) => p.key).join("g")
+      .attr("class", focus ? "dot spot" : "dot")
       .attr("transform", (p) => `translate(${x(p.x)},${y(p.y)})`)
       .attr("role", "button").attr("tabindex", 0)
       .attr("aria-label", (p) => `Show Clutch Card for ${p.player.name}, ${POOL_LABEL[p.competition]}`)
@@ -110,16 +118,15 @@ export function quadrant(host, points, state, { selected, spotlight, select }) {
     marks.filter((p) => p.competition !== POOLS[0]).append("rect")
       .attr("class", "icc-mark").attr("x", -6).attr("y", -6).attr("width", 12).attr("height", 12).attr("rx", 3);
 
-    // Labels: the spotlit player's always, then the top names whose boxes don't collide.
+    // Labels: every focus point's, always; otherwise the top names whose boxes don't collide.
     const labels = svg.append("g");
     const drawLabels = () => {
       labels.selectAll("*").remove();
-      const spot = spotlight();
       const placed = [];
-      const forced = points.filter((p) => p.player.id === spot);
-      const rest = points.slice(0, 12).filter((p) => p.player.id !== spot);
+      const forced = focus ?? [];
+      const rest = focus ? [] : points.slice(0, 12);
       for (const p of [...forced, ...rest]) {
-        const isSpot = p.player.id === spot;
+        const isSpot = Boolean(focus);
         const px = x(p.x), py = y(p.y);
         const anchor = px > (left + right) / 2 ? "end" : "start";
         const offset = isSpot ? 14 : 10;
@@ -139,11 +146,7 @@ export function quadrant(host, points, state, { selected, spotlight, select }) {
       }
     };
     refresh = () => {
-      const spot = spotlight();
-      const spotlit = marks.filter((p) => p.player.id === spot);
-      host.classList.toggle("spotlight", !spotlit.empty());
-      marks.classed("selected", (p) => p.key === selected()).classed("spot", (p) => p.player.id === spot);
-      spotlit.raise();
+      marks.classed("selected", (p) => p.key === selected());
       labels.raise();
       drawLabels();
     };

@@ -205,7 +205,23 @@ main:focus { outline: none; }
   background: var(--raised); border: 1px solid var(--border-2); border-radius: 10px; padding: 10px 14px; font-size: 14px;
 }
 .chart-note p { margin: 0; color: var(--text-body); }
-.chart.spotlight .dot:not(.spot), .chart.spotlight .dot-label:not(.spot-label) { opacity: 0.35; }
+.chart-note ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-body); }
+/* Focus: only one player's points are drawn; several (IPL, International) are joined by a line. */
+.focus-chip {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+  background: var(--raised); border: 1px solid var(--accent); border-radius: 999px;
+  padding: 4px 4px 4px 14px; font-size: 13px; color: var(--text-body);
+}
+.focus-chip[hidden] { display: none; }
+.focus-chip strong { color: var(--text-strong); }
+.chip-close {
+  width: 26px; height: 26px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font: 500 18px/1 var(--sans); cursor: pointer;
+}
+.chip-close:hover { background: var(--panel); color: var(--text-strong); }
+.focus-link { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 0.6; stroke-dasharray: 4 3; }
+.chart[hidden] { display: none; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dot.spot circle.mark { r: 9; }
 .dot.spot .icc-mark { transform: scale(1.5); }
 .dot.spot circle.ring, .dot.spot.selected circle.ring { r: 14; stroke: var(--accent); stroke-width: 2.5; }

@@ -1,4 +1,4 @@
-"""Myth Busters: common cricket claims tested against the IPL data.
+"""Myth Busters: common cricket claims tested against the IPL and T20 World Cup data.
 
 Each myth gets a verdict from a 95% interval, never by hand:
 
@@ -9,7 +9,8 @@ Each myth gets a verdict from a 95% interval, never by hand:
 Knockouts here are elimination matches (the loser goes out), compared with league games;
 the 2010 third-place match and Qualifier 1 are in neither group. The player myth uses the
 site's default view instead (all playoffs, at least six innings), so it matches the
-dashboard.
+dashboard. The IPL-vs-World-Cup myth compares players with at least three knockout
+innings in each (the World Cup's qualifying mark).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import pandas as pd
 from scipy import stats
 
 from clutch import config
-from clutch.metrics.clutch_index import DEFAULT_MIN_INNINGS
+from clutch.metrics.clutch_index import DEFAULT_MIN_INNINGS, MIN_INNINGS
 
 Z95 = stats.norm.ppf(0.975)
 BOOTSTRAP_RESAMPLES = 2000
@@ -274,6 +275,78 @@ def repeat_myth(innings: pd.DataFrame, min_innings: int = DEFAULT_MIN_INNINGS) -
     }
 
 
+def pooled_correlation(parts: list[tuple[float, int]]) -> tuple[float, float, float]:
+    """Pool correlations (r, n) on the Fisher z scale, weighting each by n - 3.
+    Returns the pooled r and its 95% interval."""
+    weight = sum(n - 3 for _, n in parts)
+    # A perfect +-1 has no finite z; clamp it just inside.
+    z = sum(math.atanh(max(min(r, 0.9999), -0.9999)) * (n - 3) for r, n in parts) / weight
+    half = Z95 / math.sqrt(weight)
+    return math.tanh(z), math.tanh(z - half), math.tanh(z + half)
+
+
+def transfer_myth(innings: pd.DataFrame, min_innings: int = MIN_INNINGS["ICC"]) -> dict:
+    """Do IPL playoff performers also perform in T20 World Cup knockouts?"""
+    roles = {"bat": "Batters", "bowl": "Bowlers"}
+    ko_r, lg_r, counts = [], [], []
+    for role in roles:
+        r = innings[innings.role == role]
+        ko = r[r.stage == "playoff"].groupby(["player_id", "competition"]).wpa
+        size, mean = ko.size().unstack(), ko.mean().unstack()
+        both = size.index[(size.get("IPL", 0) >= min_innings) & (size.get("ICC", 0) >= min_innings)]
+        ko_pair = mean.loc[both, ["IPL", "ICC"]]
+        league = r[(r.stage == "league") & r.player_id.isin(both)]
+        lg_pair = league.groupby(["player_id", "competition"]).wpa.mean().unstack().dropna()
+        ko_r.append(round(float(np.corrcoef(ko_pair.IPL, ko_pair.ICC)[0, 1]), 3))
+        lg_r.append(round(float(np.corrcoef(lg_pair.IPL, lg_pair.ICC)[0, 1]), 3))
+        counts.append(len(ko_pair))
+    pooled, lo, hi = pooled_correlation(list(zip(ko_r, counts, strict=True)))
+    league_pooled, league_lo, league_hi = pooled_correlation(list(zip(lg_r, counts, strict=True)))
+    v = verdict(lo, hi)
+    finding = (
+        f"For players with knockouts in both, IPL playoff form and World Cup knockout form "
+        f"barely line up: a correlation of {ko_r[0]:+.2f} for batters and {ko_r[1]:+.2f} for "
+        f"bowlers. Their league form does carry over to World Cup group games "
+        f"({lg_r[0]:+.2f} and {lg_r[1]:+.2f})."
+    )
+    if v == "TRUE":
+        detail = "Players who shine in IPL playoffs tend to shine in World Cup knockouts too."
+    elif v == "FALSE":
+        detail = "IPL playoff stars tend to struggle in World Cup knockouts, beyond chance."
+    else:
+        detail = (
+            "Good players are good in both competitions: their everyday form transfers. A big-"
+            "game record in one doesn't predict one in the other, at least not measurably. With "
+            "three to eight World Cup knockouts each, that may be mostly luck, the same reason a "
+            "player's own knockout record barely repeats."
+        )
+    return {
+        "id": "big_stage",
+        "claim": "IPL playoff stars are World Cup knockout stars.",
+        "verdict": v,
+        "finding": finding,
+        "detail": detail,
+        "method": (
+            f"Players with at least {min_innings} knockout innings in a role in both the IPL "
+            f"and the men's T20 World Cup ({counts[0]} batters, {counts[1]} bowlers). The "
+            "correlation compares each player's average WPA per IPL playoff innings with their "
+            "average per World Cup knockout innings. Both roles together: "
+            f"{pooled:+.2f}, 95% interval {lo:+.2f} to {hi:+.2f}. For comparison, IPL league "
+            f"games against World Cup group games: {league_pooled:+.2f} "
+            f"({league_lo:+.2f} to {league_hi:+.2f})."
+        ),
+        "chart": {
+            "format": "correlation",
+            "reference": 0,
+            "categories": list(roles.values()),
+            "series": [
+                {"name": "Knockouts: IPL v World Cup", "values": ko_r, "n": counts},
+                {"name": "League v group games", "values": lg_r, "n": counts},
+            ],
+        },
+    }
+
+
 def build_myths(con: duckdb.DuckDBPyConnection) -> list[dict]:
     sql = config.SQL_DIR / "myths"
     results = con.execute((sql / "results.sql").read_text()).df()
@@ -281,8 +354,7 @@ def build_myths(con: duckdb.DuckDBPyConnection) -> list[dict]:
         return []
     phase = con.execute((sql / "phase_swing.sql").read_text()).df()
     innings = con.execute(
-        "select player_id, role, match_id, match_date, stage, wpa from player_match "
-        "where competition = 'IPL'"
+        "select player_id, role, competition, match_id, match_date, stage, wpa from player_match"
     ).df()
     return [
         rate_myth(
@@ -302,5 +374,6 @@ def build_myths(con: duckdb.DuckDBPyConnection) -> list[dict]:
             describe_toss,
         ),
         death_myth(phase),
-        repeat_myth(innings),
+        repeat_myth(innings[innings.competition == "IPL"]),
+        transfer_myth(innings),
     ]

@@ -6,9 +6,11 @@ import pytest
 from clutch.metrics.myths import (
     correlation_interval,
     difference_interval,
+    pooled_correlation,
     rate_myth,
     repeat_myth,
     split_half,
+    transfer_myth,
     verdict,
 )
 
@@ -98,3 +100,31 @@ def test_repeat_myth_only_counts_players_with_enough_knockouts():
     myth = repeat_myth(innings, min_innings=6)
     assert myth["chart"]["series"][0]["n"] == [6, 6]
     assert myth["chart"]["series"][0]["values"][0] > 0.9
+
+
+def test_pooled_correlation_weights_by_sample_size():
+    r, lo, hi = pooled_correlation([(0.5, 103), (0.0, 3 + 1)])
+    assert 0.49 < r < 0.5  # the 4-player sample barely counts
+    assert lo < r < hi
+    same, *_ = pooled_correlation([(0.3, 20), (0.3, 50)])
+    assert same == pytest.approx(0.3)
+
+
+def test_transfer_myth_pairs_each_players_ipl_and_world_cup_knockouts():
+    rows = []
+    # IPL and World Cup knockout form agree perfectly for the four players with 3+ of each;
+    # "short" has too few World Cup knockouts and would break the pattern.
+    players = [("a", 0.1), ("b", 0.0), ("c", -0.1), ("d", 0.05), ("short", 0.3)]
+    for p, skill in players:
+        for comp in ("IPL", "ICC"):
+            n_ko = 2 if (p == "short" and comp == "ICC") else 3
+            ko_skill = -skill if p == "short" else skill
+            for role in ("bat", "bowl"):
+                rows += [(p, role, comp, "playoff", ko_skill)] * n_ko
+                rows += [(p, role, comp, "league", skill / 2), (p, role, comp, "league", skill)]
+    innings = pd.DataFrame(rows, columns=["player_id", "role", "competition", "stage", "wpa"])
+    myth = transfer_myth(innings, min_innings=3)
+    assert myth["chart"]["series"][0]["n"] == [4, 4]
+    assert myth["chart"]["series"][0]["values"] == [1.0, 1.0]
+    assert myth["chart"]["series"][1]["values"] == [1.0, 1.0]
+    assert myth["verdict"] in {"TRUE", "NOT PROVEN", "FALSE"}

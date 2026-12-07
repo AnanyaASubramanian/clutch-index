@@ -29,7 +29,8 @@ def build_db(tmp_path: Path) -> Builder:
         write_matches(raw, matches)
         seeds = tmp_path / "seeds"
         seeds.mkdir(exist_ok=True)
-        shutil.copy(config.SEEDS_DIR / "stage_map.csv", seeds / "stage_map.csv")
+        for seed in ("stage_map.csv", "competitions.csv"):
+            shutil.copy(config.SEEDS_DIR / seed, seeds / seed)
         rows = ["match_id,innings_no,revised_at_legal_ball,note"]
         rows += [f"{m},{i},{b},test" for m, i, b in dl_revisions or []]
         (seeds / "dl_revisions.csv").write_text("\n".join(rows) + "\n")

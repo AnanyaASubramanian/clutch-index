@@ -6,3 +6,7 @@ Eliminator,playoff,Eliminator,true,false
 Elimination Final,playoff,Eliminator,true,false
 Semi Final,playoff,Semi-final,true,false
 3rd Place Play-Off,third_place,3rd-place play-off,false,false
+First Round,league,First round,false,false
+Super 10,league,Super 10,false,false
+Super 12,league,Super 12,false,false
+Super 8,league,Super 8,false,false

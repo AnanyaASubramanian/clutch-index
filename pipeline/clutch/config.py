@@ -14,6 +14,9 @@ SITE_DATA_DIR = PIPELINE_DIR.parent / "site" / "data"
 
 # Cricsheet ball-by-ball archives (JSON format). Each is unzipped into RAW_DIR/<key>/.
 # Licensed under the Open Data Commons Attribution License: https://cricsheet.org
+# The T20I archive holds every men's T20 international; seeds/competitions.csv keeps only
+# the T20 World Cup.
 SOURCES: dict[str, str] = {
     "ipl": "https://cricsheet.org/downloads/ipl_json.zip",
+    "t20i": "https://cricsheet.org/downloads/t20s_male_json.zip",
 }

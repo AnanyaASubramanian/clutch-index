@@ -2,14 +2,21 @@
 
 Small, hand-maintained reference tables loaded into DuckDB by the pipeline.
 
+## `competitions.csv`
+
+Which Cricsheet events the pipeline keeps, by `info.event.name`, and the competition each
+belongs to: `IPL`, or `ICC` for the men's T20 World Cup (Cricsheet has used three names
+for it over the years). Every other event in the downloaded archives, such as bilateral
+T20Is and World Cup qualifiers, is dropped when the raw files are read.
+
 ## `stage_map.csv`
 
 Maps Cricsheet's `info.event.stage` values to our stage model:
 
 | column | meaning |
 |---|---|
-| `stage` | `league` (league / group games), `playoff`, or `third_place` |
-| `is_elimination` | the loser is out of the tournament. `Qualifier 1` is a playoff but **not** an elimination match, because its loser gets a second chance in Qualifier 2 |
+| `stage` | `league` (league / group games, including World Cup first rounds and Super 8 / 10 / 12), `playoff`, or `third_place` |
+| `is_elimination` | the loser is out of the tournament (every World Cup semi-final and final). `Qualifier 1` is a playoff but **not** an elimination match, because its loser gets a second chance in Qualifier 2 |
 | `is_final` | the tournament final |
 
 Matches with no `event.stage` but a `match_number` are league games. If a stage value

@@ -13,6 +13,18 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 392186,2009-04-21,IPL,League,Kings XI Punjab v Kolkata Knight Riders,D/L,2,revision_point_unknown,,,,,0,60
 392214,2009-05-07,IPL,League,Chennai Super Kings v Kings XI Punjab,D/L,1,revision_point_unknown,,,,,0,109
 392214,2009-05-07,IPL,League,Chennai Super Kings v Kings XI Punjab,D/L,2,chase_target_set_before_start,108,187,0,,111,111
+355992,2009-06-06,ICC,Group stage,New Zealand v Scotland,,1,reduced_before_start,42,,0,,42,42
+355992,2009-06-06,ICC,Group stage,New Zealand v Scotland,,2,reduced_before_start,42,90,0,,40,40
+356001,2009-06-10,ICC,Group stage,India v Ireland,,1,reduced_before_start,108,,0,,110,110
+356001,2009-06-10,ICC,Group stage,India v Ireland,,2,reduced_before_start,108,113,0,,96,96
+356011,2009-06-15,ICC,Group stage,England v West Indies,D/L,1,first_innings_unaffected,120,,0,,123,123
+356011,2009-06-15,ICC,Group stage,England v West Indies,D/L,2,revision_point_unknown,,,,,0,53
+412686,2010-05-03,ICC,Group stage,Sri Lanka v Zimbabwe,D/L,1,first_innings_unaffected,120,,0,,127,127
+412685,2010-05-03,ICC,Group stage,West Indies v England,D/L,1,first_innings_unaffected,120,,0,,125,125
+412686,2010-05-03,ICC,Group stage,Sri Lanka v Zimbabwe,D/L,2,revision_point_unknown,,,,,0,31
+412685,2010-05-03,ICC,Group stage,West Indies v England,D/L,2,revision_point_unknown,,,,,0,41
+412684,2010-05-04,ICC,Group stage,New Zealand v Zimbabwe,D/L,1,first_innings_unaffected,120,,0,,96,96
+412684,2010-05-04,ICC,Group stage,New Zealand v Zimbabwe,D/L,2,revision_point_unknown,,,,,0,53
 501215,2011-04-18,IPL,League,Kochi Tuskers Kerala v Chennai Super Kings,D/L,1,revision_point_unknown,,,,,0,104
 501215,2011-04-18,IPL,League,Kochi Tuskers Kerala v Chennai Super Kings,D/L,2,chase_target_set_before_start,102,135,0,,92,92
 501245,2011-05-07,IPL,League,Kolkata Knight Riders v Chennai Super Kings,D/L,1,first_innings_unaffected,120,,0,,123,123
@@ -21,8 +33,18 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 501255,2011-05-14,IPL,League,Royal Challengers Bangalore v Kolkata Knight Riders,D/L,2,chase_target_set_before_start,78,102,0,,79,79
 548307,2012-04-05,IPL,League,Kolkata Knight Riders v Delhi Daredevils,,1,reduced_before_start,72,,0,,74,74
 548307,2012-04-05,IPL,League,Kolkata Knight Riders v Delhi Daredevils,,2,reduced_before_start,72,98,0,,68,68
+533278,2012-09-22,ICC,Group stage,Sri Lanka v South Africa,,1,reduced_before_start,42,,0,,44,44
+533279,2012-09-22,ICC,Group stage,Australia v West Indies,D/L,1,first_innings_unaffected,120,,0,,123,123
+533279,2012-09-22,ICC,Group stage,Australia v West Indies,D/L,2,revision_point_unknown,,,,,0,58
+533278,2012-09-22,ICC,Group stage,Sri Lanka v South Africa,,2,reduced_before_start,42,79,0,,44,44
 598068,2013-05-18,IPL,League,Royal Challengers Bangalore v Chennai Super Kings,,1,reduced_before_start,48,,0,,50,50
 598068,2013-05-18,IPL,League,Royal Challengers Bangalore v Chennai Super Kings,,2,reduced_before_start,48,107,0,,50,50
+682911,2014-03-19,ICC,First round,Ireland v United Arab Emirates,D/L,1,first_innings_unaffected,120,,0,,124,124
+682911,2014-03-19,ICC,First round,Ireland v United Arab Emirates,D/L,2,revision_point_unknown,,,,,0,89
+682925,2014-03-22,ICC,Group stage,England v New Zealand,D/L,1,first_innings_unaffected,120,,0,,126,126
+682925,2014-03-22,ICC,Group stage,England v New Zealand,D/L,2,revision_point_unknown,,,,,0,32
+682961,2014-04-03,ICC,Semi-final,Sri Lanka v West Indies,D/L,1,first_innings_unaffected,120,,0,,122,122
+682961,2014-04-03,ICC,Semi-final,Sri Lanka v West Indies,D/L,2,revision_point_unknown,,,,,0,86
 733971,2014-05-02,IPL,League,Chennai Super Kings v Kolkata Knight Riders,,1,reduced_before_start,102,,0,,103,103
 733971,2014-05-02,IPL,League,Chennai Super Kings v Kolkata Knight Riders,,2,reduced_before_start,102,149,0,,103,103
 733993,2014-05-10,IPL,League,Delhi Daredevils v Sunrisers Hyderabad,D/L,1,first_innings_unaffected,120,,0,,121,121
@@ -35,6 +57,14 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 829803,2015-05-13,IPL,League,Kings XI Punjab v Royal Challengers Bangalore,,2,reduced_before_start,60,107,0,,63,63
 829807,2015-05-15,IPL,League,Sunrisers Hyderabad v Royal Challengers Bangalore,D/L,1,revision_point_unknown,,,,,0,70
 829807,2015-05-15,IPL,League,Sunrisers Hyderabad v Royal Challengers Bangalore,D/L,2,revision_point_unknown,,,,,0,36
+951323,2016-03-12,ICC,First round,Hong Kong v Scotland,D/L,1,first_innings_unaffected,120,,0,,122,122
+951323,2016-03-12,ICC,First round,Hong Kong v Scotland,D/L,2,revision_point_unknown,,,,,0,48
+951325,2016-03-13,ICC,First round,Ireland v Netherlands,,1,reduced_before_start,36,,0,,37,37
+951327,2016-03-13,ICC,First round,Bangladesh v Oman,D/L,1,first_innings_unaffected,120,,0,,123,123
+951327,2016-03-13,ICC,First round,Bangladesh v Oman,D/L,2,revision_point_unknown,,,,,0,76
+951325,2016-03-13,ICC,First round,Ireland v Netherlands,,2,reduced_before_start,36,60,0,,38,38
+951341,2016-03-19,ICC,Super 10,India v Pakistan,,1,reduced_before_start,108,,0,,110,110
+951341,2016-03-19,ICC,Super 10,India v Pakistan,,2,reduced_before_start,108,119,0,,102,102
 980943,2016-04-26,IPL,League,Sunrisers Hyderabad v Rising Pune Supergiants,D/L,1,first_innings_unaffected,120,,0,,123,123
 980943,2016-04-26,IPL,League,Sunrisers Hyderabad v Rising Pune Supergiants,D/L,2,revision_point_unknown,,,,,0,73
 980989,2016-05-14,IPL,League,Kolkata Knight Riders v Rising Pune Supergiants,D/L,1,revision_point_unknown,,,,,0,108
@@ -51,12 +81,24 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 1136578,2018-04-21,IPL,League,Kolkata Knight Riders v Kings XI Punjab,D/L,2,revision_point_unknown,,,,,0,69
 1136592,2018-05-02,IPL,League,Delhi Daredevils v Rajasthan Royals,D/L,1,revision_point_unknown,,,,,0,109
 1136592,2018-05-02,IPL,League,Delhi Daredevils v Rajasthan Royals,D/L,2,revision_point_unknown,,,,,0,75
+1298154,2022-10-26,ICC,Group stage,Ireland v England,D/L,1,first_innings_unaffected,120,,0,,120,120
+1298154,2022-10-26,ICC,Group stage,Ireland v England,D/L,2,revision_point_unknown,,,,,0,97
+1298169,2022-11-02,ICC,Group stage,India v Bangladesh,D/L,1,first_innings_unaffected,120,,0,,125,125
+1298169,2022-11-02,ICC,Group stage,India v Bangladesh,D/L,2,revision_point_unknown,,,,,0,97
+1298170,2022-11-03,ICC,Group stage,Pakistan v South Africa,D/L,1,first_innings_unaffected,120,,0,,125,125
+1298170,2022-11-03,ICC,Group stage,Pakistan v South Africa,D/L,2,revision_point_unknown,,,,,0,86
 1359476,2023-04-01,IPL,League,Punjab Kings v Kolkata Knight Riders,D/L,1,first_innings_unaffected,120,,0,,123,123
 1359476,2023-04-01,IPL,League,Punjab Kings v Kolkata Knight Riders,D/L,2,revision_point_unknown,,,,,0,99
 1370353,2023-05-29,IPL,Final,Gujarat Titans v Chennai Super Kings,D/L,1,first_innings_unaffected,120,,0,,122,122
 1370353,2023-05-29,IPL,Final,Gujarat Titans v Chennai Super Kings,D/L,2,revision_point_from_seed,90,171,3,IPL 2023 Final. Rain stopped play after 0.3 overs of the CSK chase (4/0); target revised to 171 off 15 overs.,91,94
 1426298,2024-05-11,IPL,League,Kolkata Knight Riders v Mumbai Indians,,1,reduced_before_start,96,,0,,99,99
 1426298,2024-05-11,IPL,League,Kolkata Knight Riders v Mumbai Indians,,2,reduced_before_start,96,158,0,,102,102
+1415734,2024-06-15,ICC,Group stage,England v Namibia,D/L,1,revision_point_unknown,,,,,0,61
+1415734,2024-06-15,ICC,Group stage,England v Namibia,D/L,2,chase_target_set_before_start,60,126,0,,63,63
+1415744,2024-06-20,ICC,Group stage,Bangladesh v Australia,D/L,1,first_innings_unaffected,120,,0,,127,127
+1415744,2024-06-20,ICC,Group stage,Bangladesh v Australia,D/L,2,revision_point_unknown,,,,,0,68
+1415750,2024-06-23,ICC,Group stage,West Indies v South Africa,D/L,1,first_innings_unaffected,120,,0,,128,128
+1415750,2024-06-23,ICC,Group stage,West Indies v South Africa,D/L,2,revision_point_unknown,,,,,0,102
 1473471,2025-04-18,IPL,League,Royal Challengers Bengaluru v Punjab Kings,,1,reduced_before_start,84,,0,,85,85
 1473471,2025-04-18,IPL,League,Royal Challengers Bengaluru v Punjab Kings,,2,reduced_before_start,84,96,0,,75,75
 1473493,2025-05-06,IPL,League,Mumbai Indians v Gujarat Titans,D/L,1,first_innings_unaffected,120,,0,,121,121

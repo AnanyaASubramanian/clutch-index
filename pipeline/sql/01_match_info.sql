@@ -17,6 +17,7 @@ with base as (
     select
         match_id,
         source,
+        competition,
         info ->> '$.event.name'                          as event_name,
         info ->> '$.event.stage'                         as stage_raw,
         cast(info ->> '$.event.match_number' as integer) as match_number,
@@ -46,11 +47,7 @@ with_competition as (
         *,
         -- Cricsheet season labels are inconsistent ('2007/08' is IPL 2008, '2020/21' is
         -- IPL 2020), so the season is the calendar year of the match's first day.
-        year(match_date) as season,
-        case
-            when event_name = 'Indian Premier League' then 'IPL'
-            else 'OTHER'
-        end as competition
+        year(match_date) as season
     from base
 ),
 
@@ -110,7 +107,8 @@ select
     end as stage,                                   -- null = unclassified (see reports)
     case
         when sm.stage is not null then sm.stage_label
-        when r.stage_key is null and r.stage_method = 'event.match_number' then 'League'
+        when r.stage_key is null and r.stage_method = 'event.match_number' then
+            case when r.competition = 'ICC' then 'Group stage' else 'League' end
     end as stage_label,
     coalesce(sm.is_elimination, case when r.stage_key is null and r.stage_method is not null then false end)
         as is_elimination,

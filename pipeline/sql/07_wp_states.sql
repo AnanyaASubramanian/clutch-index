@@ -3,43 +3,45 @@
 --   match_era   the scoring environment going into each match
 --   wp_states   one row per in-scope ball: game state before and after it, plus the label
 
--- Era: average first-innings total of the previous 60 completed, full-length matches in
--- the same competition (about one IPL season), using only matches played on an
--- EARLIER date, so a model never sees results from the day it is predicting.
--- Before 20 matches of history exist (the start of 2008), the average is padded
--- toward a 160-run prior.
+-- Era: average first-innings total of the previous N completed, full-length matches in
+-- the same competition, using only matches played on an EARLIER date, so a model never
+-- sees results from the day it is predicting.
+--   IPL  N = 60, about one season.
+--   ICC  N = 20. World Cups come every two years or so, and conditions change between
+--        them (slow pitches in 2024, record scoring in 2026), so a short window tracks
+--        each tournament once it is under way. 20 gave the smallest season-by-season
+--        bias of the windows tried (15-60).
+-- Before 20 matches of history exist (the start of IPL 2008 and the 2007 World Cup), the
+-- average is padded toward a 160-run prior.
 create or replace table match_era as
-with completed_first_innings as (
+with window_size(competition, n_matches) as (values ('IPL', 60), ('ICC', 20)),
+completed_first_innings as (
     select match_id, competition, match_date, inn1_runs
     from matches
     where not is_excluded and not overs_reduced and scheduled_overs = 20
 ),
 history as (
-    select
-        m.match_id,
-        m.competition,
-        m.match_date,
-        h.n,
-        h.total
-    from matches m,
-    lateral (
-        select count(*) as n, coalesce(sum(inn1_runs), 0) as total
-        from (
-            select f.inn1_runs
-            from completed_first_innings f
-            where f.competition = m.competition and f.match_date < m.match_date
-            order by f.match_date desc, f.match_id desc
-            limit 60
-        )
-    ) h
+    select m.match_id, f.inn1_runs
+    from matches m
+    join window_size w using (competition)
+    join completed_first_innings f
+      on f.competition = m.competition and f.match_date < m.match_date
+    qualify row_number() over (
+        partition by m.match_id order by f.match_date desc, f.match_id desc
+    ) <= any_value(w.n_matches) over (partition by m.match_id)
+),
+totals as (
+    select match_id, count(*) as n, sum(inn1_runs) as total from history group by 1
 )
 select
-    match_id,
-    competition,
-    match_date,
-    n::int as era_matches,
-    (total + 160.0 * greatest(0, 20 - n)) / (n + greatest(0, 20 - n)) as era_par
-from history;
+    m.match_id,
+    m.competition,
+    m.match_date,
+    coalesce(t.n, 0)::int as era_matches,
+    (coalesce(t.total, 0) + 160.0 * greatest(0, 20 - coalesce(t.n, 0)))
+        / (coalesce(t.n, 0) + greatest(0, 20 - coalesce(t.n, 0))) as era_par
+from matches m
+left join totals t using (match_id);
 
 create or replace table wp_states as
 select

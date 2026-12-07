@@ -1,5 +1,7 @@
 // Loads the JSON written by `make export` (site/data/). Each file is fetched once.
 
+import { createEngine } from "./engine.js";
+
 const cache = new Map();
 
 function load(path) {
@@ -16,14 +18,19 @@ function load(path) {
 }
 
 let core;
-/** meta.json and players.json, plus lookups by slug and id. */
+/**
+ * meta.json, players.json and cells.json, plus lookups by slug and id and the index engine
+ * that recomputes the Clutch Index for the dashboard's filters.
+ */
 export function loadCore() {
-  core ??= Promise.all([load("meta.json"), load("players.json")]).then(([meta, players]) => ({
-    meta,
-    players,
-    bySlug: new Map(players.map((p) => [p.slug, p])),
-    byId: new Map(players.map((p) => [p.id, p])),
-  }));
+  core ??= Promise.all([load("meta.json"), load("players.json"), load("cells.json")])
+    .then(([meta, players, cells]) => ({
+      meta,
+      players,
+      engine: createEngine(cells, meta),
+      bySlug: new Map(players.map((p) => [p.slug, p])),
+      byId: new Map(players.map((p) => [p.id, p])),
+    }));
   return core;
 }
 

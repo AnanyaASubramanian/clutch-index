@@ -1,76 +1,180 @@
 import { chartTable, quadrant, swingChart, swingSeries } from "../charts.js";
 import { clutchCard } from "../card.js";
 import { playerCombobox } from "../combobox.js";
+import { percentRank, roundHalfEven } from "../engine.js";
 import {
-  competitionsOf, dashboardHash, esc, mainRole, minimumFor, oversText, pct, POOL_LABEL, POOL_SHORT, POOLS, prob, ROLE, ROLE_TAG,
-  statsFor,
+  activeCount, defaults, filtersHash, fullPool, MIN_HL_MAX, MIN_INNINGS_MAX, parseFilters, presetOf, presets, QUADRANTS,
+} from "../filters.js";
+import {
+  COMP_LABEL, COMP_POOL, COMPETITIONS, esc, oversText, pct, POOL_LABEL, POOL_MIN, POOL_SHORT, POOLS, prob, ROLE,
+  ROLE_PLURAL, ROLE_TAG,
 } from "../util.js";
 
-const shown = (state) => (state.comp === "all" ? POOLS : [state.comp]);
-const PRESET_LABEL = { all: "IPL vs International", ipl: "IPL only", intl: "International only" };
+// Kept across re-renders (each filter change re-renders the dashboard from the URL).
+let panelOpen = false;
+let restoreFocus = null;
 
-/** "6+ knockout innings", or per pool when each uses its own default. */
-function minimumNote(state, meta) {
-  const comps = shown(state);
-  if (state.min != null || comps.length === 1) {
-    return `Players with ${minimumFor(state, meta, comps[0])}+ knockout innings.`;
-  }
-  return `Players with ${comps.map((c) => `${minimumFor(state, meta, c)}+ ${POOL_LABEL[c]}`).join(" or ")}
-    knockout innings. An international tournament has only a few knockouts.`;
+// All-rounders: in the view's knockouts, on average at least this many balls faced and
+// bowled per match.
+const ALL_ROUNDER = { bat: 6, bowl: 12 };
+
+const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) / list.length;
+const centreOf = (list) => (list.length ? { x: mean(list, "x"), y: mean(list, "y") } : null);
+const poolsOf = (f) => POOLS.filter((pool) => f.comps.some((c) => COMP_POOL[c] === pool));
+const sum = (values) => values.reduce((a, b) => a + b, 0);
+
+/** Quadrants on the chart split at the average of the players shown, not at zero. */
+function quadrantAt(point, centre) {
+  const aboveLeague = point.x > centre.x;
+  if (point.y > centre.y) return aboveLeague ? "big_game_hunter" : "rise_to_the_occasion";
+  return aboveLeague ? "flat_track_bully" : "quiet_in_big_games";
 }
 
 /**
- * A focused player is always shown, whatever the filters. Returns the filters to draw them
- * with (the current ones, loosened only where the player has no data at all, such as a
- * batter in the Bowlers view), their points, and a note for each filter that would
+ * Every player with knockout stats in the view (before the display filters), one entry per
+ * pool: { player, competition (pool), stats, card (player stats for the Clutch Card) }.
+ */
+function candidates(core, f) {
+  const { engine, byId, meta } = core;
+  const view = engine.compute({ comps: f.comps, from: f.from, to: f.to, split: f.split });
+  const seasons = engine.seasons;
+  const out = [];
+  for (const pool of poolsOf(f)) {
+    const roles = view[pool] ?? {};
+    const full = fullPool(f, meta, seasons, pool);
+    const entry = (player, stats) => ({
+      player, competition: pool, stats, key: `${player.id}/${pool}`,
+      x: stats.league_adj_wpa_per_innings, y: stats.adj_wpa_per_innings,
+    });
+    if (f.role !== "all") {
+      for (const [id, r] of roles[f.role] ?? []) {
+        const player = byId.get(id);
+        if (!player) continue;
+        const range = full ? player.stats[pool]?.[f.role]?.[f.split]?.clutch_index_range : null;
+        out.push({ ...entry(player, { ...r.stats, clutch_index_range: range ?? [null, null] }),
+          hl: r.all.high_leverage_balls, card: { league: r.league, all: r.all } });
+      }
+      continue;
+    }
+    // All-rounders: batting and bowling WPA added together, per knockout match.
+    const games = engine.matches({ comps: f.comps, from: f.from, to: f.to })[pool] ?? new Map();
+    const rows = [];
+    for (const [id, bat] of roles.bat ?? []) {
+      const bowl = roles.bowl?.get(id);
+      const player = byId.get(id);
+      const played = games.get(id) ?? {};
+      const ko = sum(engine.matchBuckets[f.split].map((b) => played[b] ?? 0));
+      if (!bowl || !player || !ko) continue;
+      if (bat.balls / ko < ALL_ROUNDER.bat || bowl.balls / ko < ALL_ROUNDER.bowl) continue;
+      const leagueGames = played.L ?? 0;
+      rows.push({
+        player, ko, bat, bowl,
+        adj: (bat.adjPerBall * bat.balls + bowl.adjPerBall * bowl.balls) / ko,
+        raw: (bat.stats.wpa + bowl.stats.wpa) / ko,
+        league: leagueGames
+          ? (bat.leagueAdjPerBall * bat.leagueBalls + bowl.leagueAdjPerBall * bowl.leagueBalls) / leagueGames : 0,
+        leagueRaw: leagueGames ? ((bat.league?.wpa ?? 0) + (bowl.league?.wpa ?? 0)) / leagueGames : null,
+      });
+    }
+    const basis = rows.filter((r) => r.ko >= POOL_MIN[pool]);
+    const spreadOf = (list) => {
+      const values = list.map((r) => r.adj);
+      const m = sum(values) / values.length;
+      return Math.sqrt(sum(values.map((v) => (v - m) ** 2)) / (values.length - 1));
+    };
+    const spread = basis.length > 1 ? spreadOf(basis) : rows.length > 1 ? spreadOf(rows) : NaN;
+    for (const r of rows) {
+      const index = Number.isFinite(spread) ? Math.min(100, Math.max(0, 50 + (15 * r.adj) / spread)) : 50;
+      const stats = {
+        innings: r.ko, wpa_per_innings: r.raw, adj_wpa_per_innings: r.adj, league_adj_wpa_per_innings: r.league,
+        clutch_index: roundHalfEven(index), clutch_index_range: [null, null], per: "match",
+        quadrant: r.adj > 0 ? (r.league > 0 ? "big_game_hunter" : "rise_to_the_occasion")
+          : (r.league > 0 ? "flat_track_bully" : "quiet_in_big_games"),
+      };
+      out.push({ ...entry(r.player, stats), index, hl: r.bat.all.high_leverage_balls + r.bowl.all.high_leverage_balls,
+        card: { league: r.leagueRaw == null ? null : { wpa_per_innings: r.leagueRaw }, bat: r.bat.all, bowl: r.bowl.all } });
+    }
+  }
+  for (const e of out) e.index ??= e.stats.clutch_index;
+  return out;
+}
+
+/** Which display filters (team, minimums, quadrant) would hide an entry. */
+function failures(entry, f, teams, centre) {
+  const out = [];
+  if (f.teams.length && !f.teams.some((t) => teams.get(entry.player.id)?.has(t))) {
+    out.push(`the Team / country filter (didn’t play for ${f.teams.length === 1 ? esc(f.teams[0]) : "the teams picked"})`);
+  }
+  if (entry.stats.innings < f.min) {
+    out.push(`the Min ${f.min} knockout innings filter (${entry.stats.innings} ${POOL_LABEL[entry.competition]})`);
+  }
+  if (entry.hl < f.hl) out.push(`the Min ${f.hl} high-leverage balls filter (${entry.hl})`);
+  if (centre && f.quads.length && f.quads.length < QUADRANTS.length && !f.quads.includes(quadrantAt(entry, centre))) {
+    out.push("the Quadrant filter");
+  }
+  return out;
+}
+
+/** Candidates through every filter: { all, shown, centre, teams }. */
+function build(core, f) {
+  const all = candidates(core, f).filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y));
+  const teams = core.engine.teams(f);
+  const beforeQuadrant = all.filter((e) => !failures(e, f, teams, null).length);
+  const centre = centreOf(beforeQuadrant);
+  const shown = beforeQuadrant.filter((e) => !failures(e, f, teams, centre).length);
+  for (const e of all) e.quadrant = centre ? quadrantAt(e, centre) : e.stats.quadrant;
+  // Percentiles among the players shown in the same pool, so they follow the filters.
+  for (const pool of POOLS) {
+    const peers = shown.filter((e) => e.competition === pool).map((e) => e.index);
+    for (const e of all.filter((x) => x.competition === pool)) {
+      e.percentile = peers.length ? roundHalfEven(percentRank(e.index, peers)) : null;
+      e.peers = peers.length;
+    }
+  }
+  shown.sort((a, b) => b.index - a.index || b.y - a.y || a.player.name.localeCompare(b.player.name));
+  return { all, shown, centre, teams };
+}
+
+/**
+ * A focused player is always shown. Returns the filters to draw them with (the current ones,
+ * loosened only where the player has no knockouts at all, such as a batter in the Bowlers
+ * view), their points and the population around them, and a note per filter that would
  * normally hide them.
  */
-function focusFor(player, state, meta) {
-  const view = { ...state };
+function focusFor(core, player, f) {
+  const { meta, engine } = core;
   const notes = [];
-  let pools = shown(state).filter((c) => player.stats[c]);
-  if (!pools.length) {
-    view.comp = "all";
-    pools = competitionsOf(player);
-    notes.push(`the ${PRESET_LABEL[state.comp]} filter (no ${POOL_LABEL[state.comp]} knockout innings)`);
-  }
-  const has = (role, split) => pools.some((c) => statsFor(player, role, split, c));
-  if (!has(state.role, "playoff")) {
-    view.role = mainRole({ ...player, stats: Object.fromEntries(pools.map((c) => [c, player.stats[c]])) });
-    notes.push(`the ${ROLE_PLURAL[state.role]} filter (no knockout innings as a ${ROLE[state.role].toLowerCase()};
-      shown as a ${ROLE[view.role].toLowerCase()})`);
-  }
-  if (!has(view.role, state.split)) {
-    view.split = "playoff";
-    notes.push("the Knockouts only filter (no elimination games; shown with all playoffs)");
-  }
-  const entries = pools.flatMap((competition) => {
-    const stats = statsFor(player, view.role, view.split, competition);
-    if (!stats) return [];
-    const minimum = minimumFor(state, meta, competition);
-    if (stats.innings < minimum) {
-      notes.push(`the Min ${minimum} knockouts filter (${stats.innings} ${POOL_LABEL[competition]} knockout
-        innings)`);
+  let view = { ...f };
+  const mine = (ff) => candidates(core, ff).filter((e) => e.player.id === player.id);
+  const any = (ff) => ["bat", "bowl"].some((role) => mine({ ...ff, role }).length);
+  if (!any(view)) {
+    const d = defaults(meta, engine.seasons);
+    if (any({ ...view, from: d.from, to: d.to })) {
+      notes.push(`the Seasons filter (no knockout innings in ${f.from}–${f.to})`);
+      view = { ...view, from: d.from, to: d.to };
+    } else {
+      notes.push(`the Competitions filter (no knockout innings in ${f.comps.map((c) => COMP_LABEL[c]).join(", ")})`);
+      view = { ...view, comps: d.comps, from: d.from, to: d.to };
     }
-    return [entryFor(player, competition, stats)];
-  });
-  return { view, entries, notes };
-}
-
-const entryFor = (player, competition, stats) => ({
-  player, competition, stats, key: `${player.id}/${competition}`,
-  x: stats.league_adj_wpa_per_innings, y: stats.adj_wpa_per_innings, quadrant: stats.quadrant,
-});
-
-/** Quadrants on the chart split at the average of the players shown, not at zero. */
-function placeQuadrants(points, centre) {
-  for (const point of points) {
-    const aboveLeague = point.x > centre.x;
-    const aboveKnockout = point.y > centre.y;
-    if (aboveKnockout) point.quadrant = aboveLeague ? "big_game_hunter" : "rise_to_the_occasion";
-    else point.quadrant = aboveLeague ? "flat_track_bully" : "quiet_in_big_games";
   }
+  if (!mine(view).length) {
+    const split = ["bat", "bowl"].some((role) => mine({ ...view, role }).length) ? view.split : "playoff";
+    const innings = (role) => sum(mine({ ...view, role, split }).map((e) => e.stats.innings));
+    const role = innings("bowl") > innings("bat") ? "bowl" : "bat";
+    if (f.role !== role && !mine({ ...view, role: f.role, split }).length) {
+      notes.push(f.role === "all"
+        ? `the All-rounders filter (not an all-rounder in these knockouts; shown as a ${ROLE[role].toLowerCase()})`
+        : `the ${ROLE_PLURAL[f.role]} filter (no knockout innings as a ${ROLE[f.role].toLowerCase()}; shown as a ${ROLE[role].toLowerCase()})`);
+      view.role = role;
+    }
+    if (split !== view.split) notes.push("the Knockouts only filter (no elimination games; shown with all playoffs)");
+    view.split = split;
+  }
+  const built = view === f ? null : build(core, view);
+  return { view, built, notes };
 }
+
+// --- Markup ------------------------------------------------------------------------
 
 const SEARCH_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9B3C1" stroke-width="2"
   aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>`;
@@ -85,82 +189,127 @@ const chartSearch = `<div class="chart-search">
     <ul id="chart-search-results" class="search-results" role="listbox" aria-label="Matching players" hidden></ul>
   </div>`;
 
-function controls(state, meta) {
-  const button = (field, value, label, className = "") =>
-    `<button type="button" class="${className}" data-filter="${field}" data-value="${value}"
-      aria-pressed="${state[field] === value}">${label}</button>`;
+const FILTER_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+  stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>`;
+
+function controls(f, meta, seasons) {
+  const preset = presetOf(f, meta);
+  const button = (attr, value, label, pressed, className = "") =>
+    `<button type="button" class="${className}" data-${attr}="${value}" aria-pressed="${pressed}">${label}</button>`;
+  const active = activeCount(f, meta, seasons);
   return `<section class="hero">
-    <div class="hero-text"><div class="eyebrow">Win Probability Added · Leverage-weighted
-      ${POOLS.length > 1 ? "" : '<span class="coverage-badge">IPL data</span>'}</div>
+    <div class="hero-text"><div class="eyebrow">Win Probability Added · Leverage-weighted</div>
       <h1>Who shows up when it matters?</h1>
       <p>Every ball scored by how much it could swing the match. Every player credited for the swing they caused, from league games to World Cup knockouts.</p>
     </div>
     <div class="controls">
-      <div class="segmented" role="group" aria-label="Competition">
-        ${button("comp", "all", "IPL vs International")}
-        ${button("comp", "ipl", "IPL only")}
-        ${button("comp", "intl", "International only")}
+      <div class="segmented" role="group" aria-label="Competitions">
+        ${button("preset", "all", "IPL vs International", preset === "all")}
+        ${button("preset", "ipl", "IPL only", preset === "ipl")}
+        ${button("preset", "icc", "ICC events only", preset === "icc")}
       </div>
-      <div class="pills" role="group" aria-label="Role and sample size">
-        ${button("role", "bat", "Batters", "pill")}
-        ${button("role", "bowl", "Bowlers", "pill")}
-        <label class="pill minimum">Min <input type="number" min="1" max="999"
-          value="${state.min ?? (state.comp === "all" ? "" : minimumFor(state, meta, state.comp))}"
-          placeholder="${shown(state).map((c) => minimumFor(state, meta, c)).join("/")}"
-          aria-label="Minimum knockout innings. Leave empty for each competition's default." data-filter="min"> knockouts</label>
+      <div class="pills" role="group" aria-label="Role">
+        ${["bat", "bowl", "all"].map((r) => button("role", r, ROLE_PLURAL[r], f.role === r, "pill")).join("")}
       </div>
-      <div class="pills" role="group" aria-label="Match stage">
-        ${button("split", "elimination", "Knockouts only", "pill")}
-        ${button("split", "playoff", "All playoffs", "pill")}
+      <div class="pills" role="group" aria-label="Match stage and more filters">
+        ${button("split", "elimination", "Knockouts only", f.split === "elimination", "pill")}
+        ${button("split", "playoff", "All playoffs", f.split === "playoff", "pill")}
+        <button type="button" class="pill filters-toggle" data-toggle-panel aria-expanded="${panelOpen}"
+          aria-controls="filter-panel">${FILTER_ICON} Filters${active ? ` <span class="count-badge">${active}</span>` : ""}</button>
       </div>
     </div>
   </section>`;
 }
 
-function rankings(players, state, meta) {
-  const entries = players.flatMap((player) => shown(state).flatMap((competition) => {
-    const stats = statsFor(player, state.role, state.split, competition);
-    if (!stats || stats.innings < minimumFor(state, meta, competition)) return [];
-    return [entryFor(player, competition, stats)];
-  })).sort((a, b) => b.stats.clutch_index - a.stats.clutch_index || b.y - a.y ||
-    a.player.name.localeCompare(b.player.name));
-  const rankByPlayer = new Map();
-  for (const entry of entries) {
-    if (!rankByPlayer.has(entry.player.id)) {
-      entry.rank = rankByPlayer.size + 1;
-      rankByPlayer.set(entry.player.id, entry);
-    }
-  }
-  return { entries, ranked: [...rankByPlayer.values()] };
+function filterPanel(core, f, built) {
+  const { meta, engine, players } = core;
+  const seasons = engine.seasons;
+  const teams = engine.teamList(f);
+  const quadrantNames = meta.quadrants;
+  const check = (name, value, label, checked, extra = "") => `<label class="check"><input type="checkbox"
+    name="${name}" value="${esc(value)}" ${checked ? "checked" : ""}>${extra}<span>${esc(label)}</span></label>`;
+  const seasonSelect = (name, value) => `<select name="${name}" class="field-select" aria-label="${name === "from" ? "From season" : "To season"}">
+    ${seasons.map((s) => `<option value="${s}" ${s === value ? "selected" : ""}>${s}</option>`).join("")}</select>`;
+  const seg = (name, value, label, pressed) => `<button type="button" data-${name}="${value}" aria-pressed="${pressed}">${label}</button>`;
+  const count = new Set(built.shown.map((e) => e.player.id)).size;
+  return `<section class="filter-panel" id="filter-panel" aria-label="Filters" ${panelOpen ? "" : "hidden"}>
+    <div class="filter-grid">
+      <fieldset class="filter-group"><legend>Competitions</legend>
+        ${POOLS.map((pool) => `<div class="check-group"><span class="group-label">${esc(POOL_LABEL[pool])}</span>
+          ${COMPETITIONS.filter((c) => COMP_POOL[c] === pool).map((c) => check("comp", c,
+            meta.competitions.find((m) => m.key === c).short_label, f.comps.includes(c))).join("")}</div>`).join("")}
+      </fieldset>
+      <fieldset class="filter-group"><legend>Seasons</legend>
+        <div class="range-row">${seasonSelect("from", f.from)}<span aria-hidden="true">–</span>${seasonSelect("to", f.to)}</div>
+        <legend class="sub-legend">Stage</legend>
+        <div class="segmented compact" role="group" aria-label="Stage">
+          ${seg("split", "elimination", "Knockouts only", f.split === "elimination")}
+          ${seg("split", "playoff", "All playoffs", f.split === "playoff")}</div>
+        <legend class="sub-legend">Role</legend>
+        <div class="segmented compact" role="group" aria-label="Role">
+          ${["bat", "bowl", "all"].map((r) => seg("role", r, ROLE_PLURAL[r], f.role === r)).join("")}</div>
+      </fieldset>
+      <fieldset class="filter-group"><legend>Team / country</legend>
+        <input type="search" class="field-input" data-team-search placeholder="Filter teams…" aria-label="Filter the team list">
+        <div class="team-list" role="group" aria-label="Teams">
+          ${[...teams.filter((t) => f.teams.includes(t)), ...teams.filter((t) => !f.teams.includes(t))]
+            .map((t) => check("team", t, t, f.teams.includes(t))).join("")}
+        </div>
+        ${f.teams.length ? `<button type="button" class="text-button" data-clear-teams>Clear ${f.teams.length} selected</button>` : '<span class="hint">None picked: every team.</span>'}
+      </fieldset>
+      <fieldset class="filter-group"><legend>Sample size</legend>
+        <label class="slider"><span>Min knockout ${f.role === "all" ? "matches" : "innings"} <output data-out="min">${f.min}</output></span>
+          <input type="range" name="min" min="1" max="${MIN_INNINGS_MAX}" step="1" value="${f.min}"></label>
+        <label class="slider"><span>Min high-leverage balls <output data-out="hl">${f.hl}</output></span>
+          <input type="range" name="hl" min="0" max="${MIN_HL_MAX}" step="10" value="${f.hl}"></label>
+        <span class="hint">High-leverage balls faced or bowled, in all matches of the view.</span>
+        <legend class="sub-legend">Quadrant</legend>
+        ${QUADRANTS.map((q) => check("quad", q, quadrantNames[q], f.quads.includes(q),
+          `<i class="qdot" style="--qc:var(--q-${q})"></i>`)).join("")}
+      </fieldset>
+    </div>
+    <div class="filter-foot">
+      <span role="status">Showing <strong>${count}</strong> of ${players.length} players</span>
+      <button type="button" class="button" data-reset>Reset filters</button>
+    </div>
+  </section>`;
 }
 
-function leaderboard(host, entries, state, emptyMessage) {
+function leaderboard(host, shown, f, emptyMessage) {
   let full = false, field = "rank", ascending = true;
-  const columns = [["rank", "#"], ["name", "Player"], ...POOLS.map((k) => [k, `${POOL_SHORT[k]} KO`]), ["index", "Index"]];
+  const byPlayer = new Map();
+  for (const e of shown) {
+    if (!byPlayer.has(e.player.id)) byPlayer.set(e.player.id, { ...e, rank: byPlayer.size + 1, pools: {} });
+    byPlayer.get(e.player.id).pools[e.competition] = e.stats;
+  }
+  const ranked = [...byPlayer.values()];
+  const pools = POOLS.filter((p) => shown.some((e) => e.competition === p));
+  const columns = [["rank", "#"], ["name", "Player"], ...pools.map((k) => [k, `${POOL_SHORT[k]} KO`]), ["index", "Index"]];
   const values = (entry, key) => {
     if (key === "rank") return entry.rank;
     if (key === "name") return entry.player.name;
     if (key === "index") return entry.stats.clutch_index;
-    return statsFor(entry.player, state.role, state.split, key)?.wpa_per_innings;
+    return entry.pools[key]?.wpa_per_innings;
   };
+  const role = f.role === "all" ? "" : `role=${f.role}&`;
   function draw() {
-    const rows = full ? [...entries].sort((a, b) => {
+    const rows = full ? [...ranked].sort((a, b) => {
       const av = values(a, field), bv = values(b, field);
       if (av == null || bv == null) return Number(av == null) - Number(bv == null);
       return (typeof av === "string" ? av.localeCompare(bv) : av - bv) * (ascending ? 1 : -1);
-    }) : entries.slice(0, 10);
+    }) : ranked.slice(0, 10);
     host.innerHTML = `<div class="panel-head"><h2>Knockout leaderboard</h2>
-      ${entries.length > 10 ? `<button class="text-button" type="button" data-expand aria-expanded="${full}">${full ? "Show top 10" : "View all →"}</button>` : ""}</div>
+      ${ranked.length > 10 ? `<button class="text-button" type="button" data-expand aria-expanded="${full}">${full ? "Show top 10" : "View all →"}</button>` : ""}</div>
       ${rows.length ? `<div class="table-wrap" tabindex="0" aria-label="Knockout leaderboard"><table>
       <thead><tr>${columns.map(([key, name], i) => `<th scope="col" class="${i > 1 ? "r" : ""}"
         ${full && key === field ? `aria-sort="${ascending ? "ascending" : "descending"}"` : ""}>${
           full ? `<button class="sort" type="button" data-sort="${key}">${name}</button>` : name}</th>`).join("")}</tr></thead>
-      <tbody>${rows.map(({ player, stats, rank, competition }) => `<tr>
-        <td class="rank">${rank}</td>
-        <td class="player"><a href="#/player/${esc(player.slug)}?role=${state.role}&split=${state.split}&comp=${competition}">${esc(player.name)}</a>
-          <span class="role">${ROLE_TAG[state.role]}${state.comp === "all" ? ` · ${POOL_SHORT[competition]}` : ""}</span></td>
-        ${POOLS.map((key) => `<td class="r">${values({ player }, key) == null ? "—" : pct(values({ player }, key))}</td>`).join("")}
-        <td class="r"><span class="idx${rank <= 3 ? " hi" : ""}">${stats.clutch_index}</span></td>
+      <tbody>${rows.map((entry) => `<tr>
+        <td class="rank">${entry.rank}</td>
+        <td class="player"><a href="#/player/${esc(entry.player.slug)}?${role}split=${f.split}&comp=${entry.competition}">${esc(entry.player.name)}</a>
+          <span class="role">${ROLE_TAG[f.role]}${pools.length > 1 ? ` · ${POOL_SHORT[entry.competition]}` : ""}</span></td>
+        ${pools.map((key) => `<td class="r">${values(entry, key) == null ? "—" : pct(values(entry, key))}</td>`).join("")}
+        <td class="r"><span class="idx${entry.rank <= 3 ? " hi" : ""}">${entry.stats.clutch_index}</span></td>
       </tr>`).join("")}</tbody></table></div>` : `<p class="empty-state">${emptyMessage}</p>`}`;
   }
   host.onclick = (event) => {
@@ -179,15 +328,36 @@ function leaderboard(host, entries, state, emptyMessage) {
   draw();
 }
 
+/** The player and stats the Clutch Card needs, from an engine entry. */
+function cardEntry(entry, built) {
+  const others = built.all.filter((e) => e.player.id === entry.player.id);
+  const stats = {};
+  for (const e of others) stats[e.competition] = { card: { ...e.card, ko: e.stats } };
+  return {
+    ...entry,
+    quadrant: entry.quadrant,
+    stats: { ...entry.stats, percentile: entry.percentile, percentile_of: entry.peers },
+    pools: Object.fromEntries(others.map((e) => [e.competition, e.stats])),
+    league: entry.card.league,
+    all: entry.card.all,
+    bat: entry.card.bat,
+    bowl: entry.card.bowl,
+  };
+}
+
+// --- The dashboard -----------------------------------------------------------------
+
 export function dashboard(app, core, moments, myths, state) {
-  const { players, meta } = core;
-  const { entries, ranked } = rankings(players, state, meta);
-  const points = entries.filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y));
-  const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) / list.length;
-  if (points.length) placeQuadrants(points, { x: mean(points, "x"), y: mean(points, "y") });
+  const { players, meta, engine } = core;
+  const seasons = engine.seasons;
+  const f = parseFilters(state.params, meta, seasons);
+  const built = build(core, f);
+  const { shown } = built;
   const emptyMessage = "No players meet these filters.";
   const myth = myths?.[0];
-  app.innerHTML = `${controls(state, meta)}
+  const shownPools = poolsOf(f);
+  app.innerHTML = `${controls(f, meta, seasons)}
+    ${filterPanel(core, f, built)}
     <section class="row">
       <section class="panel chart-panel">
         <div class="panel-head chart-head">
@@ -197,14 +367,15 @@ export function dashboard(app, core, moments, myths, state) {
         <div class="focus-chip" id="focus-chip" hidden></div>
         <div class="chart-note" id="chart-note" role="status"></div>
         <div class="chart" id="quadrant-chart"></div>
-        <p class="empty-state" id="chart-empty" hidden>${entries.length ? "League WPA is unavailable for these players." : emptyMessage}</p>
-        <div class="chart-foot"><span><i class="ipl-marker"></i>IPL knockouts</span>
-          <span><i class="icc-marker"></i>International knockouts</span></div>
-        <p class="stat-note">${minimumNote(state, meta)}${state.comp === "all"
-          ? " Each index compares a player with others in the same pool (IPL, or T20 World Cup and Asia Cup T20 together); a player with both appears twice."
+        <p class="empty-state" id="chart-empty" hidden>${emptyMessage}</p>
+        <div class="chart-foot">${shownPools.map((pool) => `<span><i class="${pool === POOLS[0] ? "ipl" : "icc"}-marker"></i>${esc(POOL_LABEL[pool])} knockouts</span>`).join("")}</div>
+        <p class="stat-note">${f.role === "all"
+          ? `All-rounders: on average ${ALL_ROUNDER.bat}+ balls faced and ${ALL_ROUNDER.bowl}+ bowled per knockout match, with batting and bowling WPA added together. Players with ${f.min}+ knockout matches.`
+          : `Players with ${f.min}+ knockout innings.`}${shownPools.length > 1
+          ? " Each index compares a player with others in the same pool (IPL, or international tournaments together); a player with both appears twice."
           : ""}</p>
-        ${chartTable(["Player", "Competition", "League WPA / innings", "Knockout WPA / innings", "Innings", "Clutch Index"],
-          points.map((p) => [p.player.name, POOL_LABEL[p.competition], pct(p.x), pct(p.y), p.stats.innings, p.stats.clutch_index]))}
+        ${chartTable(["Player", "Pool", "League WPA / innings", "Knockout WPA / innings", "Innings", "Clutch Index"],
+          shown.map((p) => [p.player.name, POOL_LABEL[p.competition], pct(p.x), pct(p.y), p.stats.innings, p.stats.clutch_index]))}
       </section>
       <div class="card-slot" id="clutch-card" aria-live="polite"></div>
     </section>
@@ -218,6 +389,7 @@ export function dashboard(app, core, moments, myths, state) {
         <div>Verdict: <strong>${esc(myth.verdict)}.</strong> ${esc(myth.finding)}</div>` : "No myth results available yet."}</div>
       <a href="#/myths">See the breakdown</a>
     </section>`;
+
   const cleanup = [];
   const card = app.querySelector("#clutch-card");
   const note = app.querySelector("#chart-note");
@@ -226,16 +398,17 @@ export function dashboard(app, core, moments, myths, state) {
   const empty = app.querySelector("#chart-empty");
   const input = app.querySelector("#chart-search");
   const clear = app.querySelector(".clear-search");
-  let selection, chart, focused = null, cardView = state;
+  let selection, chart, focused = null, current = { f, built };
+
   const showCard = (entry) => {
     selection = entry?.key;
-    card.innerHTML = entry ? clutchCard(entry, cardView, meta, { focus: focused ? null : entry.player.slug })
+    card.innerHTML = entry
+      ? clutchCard(cardEntry(entry, current.built), current.f, meta, { focus: focused ? null : entry.player.slug, computed: true })
       : `<aside class="card"><span class="card-kicker">Clutch Card</span><p class="empty-state">${emptyMessage}</p></aside>`;
     chart?.refresh();
   };
 
-  /** Draw the chart: everyone the filters show, or only the focused player's points. */
-  function draw(population, focus, view) {
+  function draw(population, focus, view, centre) {
     chart?.dispose();
     chart = null;
     host.replaceChildren();
@@ -243,14 +416,7 @@ export function dashboard(app, core, moments, myths, state) {
     host.hidden = !any;
     empty.hidden = Boolean(any);
     if (!any) return;
-    chart = quadrant(host, population, view, {
-      focus,
-      selected: () => selection,
-      select: (entry) => {
-        cardView = focused ? cardView : state;
-        showCard(entry);
-      },
-    });
+    chart = quadrant(host, population, view, { focus, centre, selected: () => selection, select: showCard });
   }
 
   /** Focus on a player (or none): only their points, their card, and the URL. */
@@ -261,30 +427,29 @@ export function dashboard(app, core, moments, myths, state) {
     clear.hidden = !player;
     chip.hidden = !player;
     if (!player) {
-      cardView = state;
-      draw(points, null, state);
-      showCard(entries[0]);
+      current = { f, built };
+      draw(shown, null, { role: f.role }, built.centre);
+      showCard(shown[0]);
     } else {
-      const { view, entries: focus, notes } = focusFor(player, state, meta);
-      // Loosened filters (another role, stage or pool) change who the player is compared with.
-      const changed = view.role !== state.role || view.split !== state.split || view.comp !== state.comp;
-      const population = changed ? rankings(players, view, meta).entries
-        .filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)) : points;
-      if (population.length) placeQuadrants(focus, { x: mean(population, "x"), y: mean(population, "y") });
-      cardView = view;
+      const { view, built: other, notes } = focusFor(core, player, f);
+      current = { f: view, built: other ?? built };
+      const { all, teams, centre } = current.built;
+      const focus = all.filter((e) => e.player.id === player.id);
+      for (const e of focus) notes.push(...failures(e, view, teams, centre));
       chip.innerHTML = `<span>Showing: <strong>${esc(player.name)}</strong></span>
         <button type="button" class="chip-close" data-unfocus aria-label="Show all players">×</button>`;
-      if (notes.length) {
-        note.innerHTML = `<div><p>${esc(player.name)} is shown, although ${notes.length > 1 ? "these filters" : "this filter"}
-          would normally exclude them:</p><ul>${notes.map((n) => `<li>${esc(n.charAt(4).toUpperCase() + n.slice(5))}</li>`).join("")}</ul></div>`;
+      const unique = [...new Set(notes)];
+      if (unique.length) {
+        note.innerHTML = `<div><p>${esc(player.name)} is shown, although ${unique.length > 1 ? "these filters" : "this filter"}
+          would normally exclude them:</p><ul>${unique.map((n) => `<li>${n.charAt(4).toUpperCase() + n.slice(5)}</li>`).join("")}</ul></div>`;
       }
-      draw(population, focus, view);
+      draw(current.built.shown, focus, { role: view.role }, centre);
       showCard(focus[0]);
     }
-    if (updateUrl) history.replaceState(null, "", dashboardHash({ ...state, player: player?.slug }));
+    if (updateUrl) history.replaceState(null, "", filtersHash(f, meta, seasons, player?.slug));
   }
   cleanup.push(() => chart?.dispose());
-  choose(core.bySlug.get(state.player), { updateUrl: false });
+  choose(core.bySlug.get(state.params.get("player")), { updateUrl: false });
 
   playerCombobox({ input, list: app.querySelector("#chart-search-results"), getPlayers: () => players,
     onPick: (player) => choose(player) });
@@ -304,7 +469,71 @@ export function dashboard(app, core, moments, myths, state) {
     chip.querySelector("[data-unfocus]").focus();
   });
 
-  leaderboard(app.querySelector("#leaderboard"), ranked, state, emptyMessage);
+  // --- Filter controls: every change goes into the URL, which re-renders the dashboard.
+  const apply = (next, focusSelector) => {
+    restoreFocus = focusSelector;
+    const hash = filtersHash(next, meta, seasons, focused?.slug);
+    if (hash !== location.hash) location.hash = hash;
+  };
+  const panel = app.querySelector("#filter-panel");
+  const toggle = app.querySelector("[data-toggle-panel]");
+  const onClick = (event) => {
+    const target = event.target.closest("button");
+    if (!target || !app.contains(target)) return;
+    const { preset, role, split } = target.dataset;
+    const inPanel = panel.contains(target) ? "#filter-panel " : ".controls ";
+    if (preset) apply({ ...f, comps: presets(meta)[preset] }, `[data-preset="${preset}"]`);
+    else if (role) apply({ ...f, role }, `${inPanel}[data-role="${role}"]`);
+    else if (split) apply({ ...f, split }, `${inPanel}[data-split="${split}"]`);
+    else if (target.hasAttribute("data-toggle-panel")) {
+      panelOpen = !panelOpen;
+      panel.hidden = !panelOpen;
+      toggle.setAttribute("aria-expanded", panelOpen);
+      if (panelOpen) panel.querySelector("input, select, button")?.focus();
+    } else if (target.hasAttribute("data-reset")) {
+      apply(defaults(meta, seasons), "[data-reset]");
+    } else if (target.hasAttribute("data-clear-teams")) {
+      apply({ ...f, teams: [] }, "[data-team-search]");
+    }
+  };
+  app.querySelector(".controls").addEventListener("click", onClick);
+  panel.addEventListener("click", onClick);
+  panel.addEventListener("change", (event) => {
+    const el = event.target;
+    const checked = (name) => [...panel.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
+    const focusSel = `[name="${el.name}"]${el.type === "checkbox" ? `[value="${CSS.escape(el.value)}"]` : ""}`;
+    if (el.name === "comp") {
+      const comps = checked("comp");
+      if (!comps.length) {
+        el.checked = true; // at least one competition
+        return;
+      }
+      apply({ ...f, comps }, focusSel);
+    } else if (el.name === "from" || el.name === "to") {
+      let from = Number(panel.querySelector('[name="from"]').value);
+      let to = Number(panel.querySelector('[name="to"]').value);
+      if (from > to) [from, to] = el.name === "from" ? [from, from] : [to, to];
+      apply({ ...f, from, to }, focusSel);
+    } else if (el.name === "team") apply({ ...f, teams: checked("team") }, focusSel);
+    else if (el.name === "quad") apply({ ...f, quads: checked("quad") }, focusSel);
+    else if (el.name === "min" || el.name === "hl") apply({ ...f, [el.name]: Number(el.value) }, focusSel);
+  });
+  panel.addEventListener("input", (event) => {
+    const el = event.target;
+    if (el.type === "range") panel.querySelector(`[data-out="${el.name}"]`).textContent = el.value;
+    if (el.hasAttribute("data-team-search")) {
+      const q = el.value.trim().toLowerCase();
+      for (const label of panel.querySelectorAll(".team-list .check")) {
+        label.hidden = Boolean(q) && !label.textContent.toLowerCase().includes(q);
+      }
+    }
+  });
+  if (restoreFocus) {
+    (app.querySelector(restoreFocus) ?? toggle).focus({ preventScroll: true });
+    restoreFocus = null;
+  }
+
+  leaderboard(app.querySelector("#leaderboard"), shown, f, emptyMessage);
   const swing = app.querySelector("#season-swing");
   const moment = moments?.season_swings.at(-1);
   const match = moments?.matches[moment?.match_id];

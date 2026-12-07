@@ -113,10 +113,21 @@ export function methodView(app, meta) {
         players who have played an international knockout: group games include Associate nations, and the gap
         between their players and the Test nations’ would otherwise make knockout records look more reliable than
         they are.</p>
-      <p><strong>Minimum sample.</strong> The leaderboard and chart show players with at least
-        ${meta.pools.map((pool) => `${pool.min_innings} ${esc(pool.label)}`).join(" or ")} knockout innings by
-        default. International tournaments have only a few knockouts each. Change it with the Min control on the
-        dashboard.</p>`],
+      <p><strong>Minimum sample.</strong> The dashboard shows players with at least
+        ${meta.defaults.min_knockout_innings} knockout innings by default; change it in the Filters panel. Each
+        index’s scale and percentiles are set by players with
+        ${meta.pools.map((pool) => `${pool.min_innings}+ ${esc(pool.label)}`).join(" or ")} knockout innings, so a
+        player’s index doesn’t change when you move the slider. International tournaments have only a few knockouts
+        each.</p>
+      <p><strong>Filters.</strong> Pick competitions and seasons in the Filters panel and the index is recomputed
+        from the matches you picked, in your browser, with the same steps: each pool compared within itself, the
+        blending and the scale measured afresh. With every competition and season picked it gives exactly the
+        published numbers. The estimated range needs thousands of replays, so it is shown only for the full
+        record. Team, sample-size and quadrant filters only choose who is shown; the percentile on each Clutch
+        Card is among the players shown.</p>
+      <p><strong>All-rounders.</strong> Players who, in the knockouts picked, faced at least 6 balls and bowled
+        at least 12 a match on average. Their batting and bowling WPA, each blended as above, are added together
+        per knockout match, and the index is scaled among all-rounders.</p>`],
     ["quadrants", "The four quadrants", `
       <p>The Clutch vs Choke chart puts each player’s knockout WPA per innings against their league WPA per innings
         (World Cup and Asia Cup group games, for international players), both blended the same way, and splits at the average of the

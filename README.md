@@ -182,7 +182,7 @@ select stage_label, count(*) from matches where competition = 'IPL' group by 1;
 
 | Page | What it shows |
 |---|---|
-| Dashboard | Clutch vs Choke chart with a player search (`#/?player=v-kohli` spotlights a player), leaderboard, a Clutch Card, the season's biggest swing |
+| Dashboard | Clutch vs Choke chart with a player search (`#/?player=v-kohli` shows only that player), leaderboard, a Clutch Card, the season's biggest swing. A Filters panel picks competitions, seasons, stage, role (incl. all-rounders), teams, minimum samples and quadrants; the index is recomputed in the browser from `site/data/cells.json` (`site/js/engine.js`, checked against the pipeline by `tests/test_engine_parity.py`), and every filter lives in the URL hash |
 | Player Cards | Every player with an IPL playoff or international knockout innings; each has a shareable Clutch Card per pool (IPL, International) |
 | Big Moments | The biggest single balls and overs in IPL playoffs and international knockouts, and each IPL season's biggest over |
 | Myth Busters | Big-game claims tested against the data ([how verdicts are set](pipeline/clutch/metrics/myths.py)) |

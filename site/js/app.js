@@ -2,7 +2,7 @@ import { clutchCard } from "./card.js";
 import { playerCombobox } from "./combobox.js";
 import { loadCore, loadMoments, loadMyths } from "./data.js";
 import { hideTooltip } from "./tooltip.js";
-import { competitionsOf, dashboardHash, esc, mainRole, POOL_LABEL, POOLS, setLabels, statsFor } from "./util.js";
+import { competitionsOf, esc, mainRole, POOL_LABEL, POOLS, setLabels, statsFor } from "./util.js";
 import { dashboard } from "./views/dashboard.js";
 import { methodView } from "./views/method.js";
 import { momentsView } from "./views/moments.js";
@@ -12,12 +12,11 @@ import { playersView } from "./views/players.js";
 const app = document.querySelector("#app");
 const input = document.querySelector("#search");
 const results = document.querySelector("#search-results");
-let core, moments, myths, cleanup, previousRoute, pendingFocus;
+let core, moments, myths, cleanup, previousRoute;
 
 function route() {
   const [path, query] = location.hash.slice(1).split("?");
   const params = new URLSearchParams(query);
-  const min = Number(params.get("min"));
   return {
     path: path || "/",
     params,
@@ -25,10 +24,6 @@ function route() {
     split: params.get("split") === "elimination" ? "elimination" : "playoff",
     // "icc" is the old name for the International view, kept so shared links still work.
     comp: params.get("comp") === "icc" ? "intl" : POOLS.includes(params.get("comp")) ? params.get("comp") : "all",
-    // null: each competition uses its own default (meta.defaults.min_knockout_innings).
-    min: Number.isInteger(min) && min >= 1 && min <= 999 ? min : null,
-    // Dashboard only: the player picked in the chart search or by clicking a dot.
-    player: params.get("player") || null,
   };
 }
 
@@ -56,8 +51,10 @@ function playerPage(player, state) {
     empty(esc(player.name), "No knockout innings for this role and stage. Try All playoffs.");
     return;
   }
-  app.innerHTML = `<div class="player-preview">${switcher}${clutchCard(
-    { player, stats, competition, quadrant: stats.quadrant }, { role, split }, core.meta)}</div>`;
+  const pools = Object.fromEntries(POOLS.map((p) => [p, statsFor(player, role, split, p)]).filter(([, v]) => v));
+  const entry = { player, stats, competition, quadrant: stats.quadrant, pools,
+    league: statsFor(player, role, "league", competition), all: statsFor(player, role, "all", competition) };
+  app.innerHTML = `<div class="player-preview">${switcher}${clutchCard(entry, { role, split }, core.meta)}</div>`;
 }
 
 function render() {
@@ -92,41 +89,15 @@ function render() {
     empty(title, "Return to the dashboard to continue.");
   }
   document.title = `The Clutch Index — ${title}`;
-  if (pendingFocus) {
-    app.querySelector(pendingFocus)?.focus({ preventScroll: true });
-    pendingFocus = null;
-  } else if (previousRoute && previousRoute !== state.path) {
+  if (previousRoute && previousRoute !== state.path) {
     app.focus();
     window.scrollTo(0, 0);
   }
   previousRoute = state.path;
 }
 
-function updateFilter(control, value) {
-  const state = { ...route(), [control.dataset.filter]: value };
-  const hash = dashboardHash(state);
-  if (hash === location.hash) return;
-  pendingFocus = `[data-filter="${control.dataset.filter}"]${control.dataset.value ? `[data-value="${control.dataset.value}"]` : ""}`;
-  location.hash = hash;
-}
-
-app.addEventListener("change", (event) => {
-  const control = event.target;
-  if (control.dataset.filter !== "min") return;
-  if (!control.value) {
-    updateFilter(control, null);
-    return;
-  }
-  if (!control.validity.valid) {
-    control.value = route().min ?? "";
-    return;
-  }
-  updateFilter(control, control.valueAsNumber);
-});
-
 app.addEventListener("click", async (event) => {
   const control = event.target.closest("button");
-  if (control?.dataset.filter) updateFilter(control, control.dataset.value);
   if (!control?.dataset.share) return;
   const path = new URL(control.dataset.share, location.href).href;
   const status = control.nextElementSibling;

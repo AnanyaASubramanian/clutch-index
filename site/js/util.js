@@ -45,9 +45,9 @@ export function initials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export const ROLE = { bat: "Batter", bowl: "Bowler" };
-export const ROLE_PLURAL = { bat: "Batters", bowl: "Bowlers" };
-export const ROLE_TAG = { bat: "BAT", bowl: "BOWL" };
+export const ROLE = { bat: "Batter", bowl: "Bowler", all: "All-rounder" };
+export const ROLE_PLURAL = { bat: "Batters", bowl: "Bowlers", all: "All-rounders" };
+export const ROLE_TAG = { bat: "BAT", bowl: "BOWL", all: "AR" };
 
 export const QUADRANT_TEXT = {
   big_game_hunter: "Above average in league games, and in knockouts too.",
@@ -124,9 +124,6 @@ export function mainRole(player) {
   return roles(player).sort((a, b) => knockouts(player, b) - knockouts(player, a))[0];
 }
 
-/** The minimum knockout innings for a pool: the one chosen, or the pool's default. */
-export const minimumFor = (state, meta, pool) => state.min ?? POOL_MIN[pool];
-
 /** Most recent team in a pool (IPL franchise or country), or in any competition. */
 export const latestTeam = (player, pool) =>
   (pool ? COMPETITIONS.filter((c) => COMP_POOL[c] === pool).map((c) => player.teams?.[c]?.[0]).find(Boolean) : null)
@@ -134,9 +131,3 @@ export const latestTeam = (player, pool) =>
 
 /** Possessive of a team name: "Mumbai Indians" -> "Mumbai Indians’", "Gujarat Lions" -> "Gujarat Lions’". */
 export const possessive = (name) => `${name}${/s$/.test(name) ? "’" : "’s"}`;
-
-/** The dashboard's URL for a set of filters and, optionally, a selected player's slug. */
-export function dashboardHash({ comp, role, split, min, player }) {
-  const params = { comp, role, split, ...(min == null ? {} : { min }), ...(player ? { player } : {}) };
-  return `#/?${new URLSearchParams(params)}`;
-}

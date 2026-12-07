@@ -40,13 +40,14 @@ function responsive(host, height, label, draw, interactive = false) {
  * at their true place against everyone else's average. selected() is the key of the point
  * whose Clutch Card is showing; refresh() re-applies it without redrawing.
  */
-export function quadrant(host, points, state, { focus = null, selected, select }) {
+export function quadrant(host, points, state, { focus = null, centre = null, selected, select }) {
   let refresh = () => {};
   const drawn = focus ?? points;
   const base = points.length ? points : drawn;
   const dispose = responsive(host, 464, "Clutch vs Choke. Adjusted knockout WPA against league WPA per innings.", (d3, svg, width, height) => {
     const left = 28, right = width - 2, top = 0, bottom = height - 24;
-    const meanX = d3.mean(base, (p) => p.x), meanY = d3.mean(base, (p) => p.y);
+    // The average lines: given (the average before a quadrant filter), or of the points drawn.
+    const meanX = centre?.x ?? d3.mean(base, (p) => p.x), meanY = centre?.y ?? d3.mean(base, (p) => p.y);
     // Leave room around real player positions for the corner labels and outer points.
     const scale = (key, mean, range) => {
       const radius = Math.max(0.005, d3.max([...base, ...drawn], (p) => Math.abs(p[key] - mean))) * 1.23;
@@ -109,7 +110,7 @@ export function quadrant(host, points, state, { focus = null, selected, select }
       ["Team / role", `${esc(latestTeam(p.player, p.competition) || POOL_LABEL[p.competition])} · ${ROLE[state.role]}`],
       ["Competition", POOL_LABEL[p.competition]],
       ["League WPA / innings", pct(p.x)], ["Knockout WPA / innings", pct(p.y)],
-      ["Knockout innings", p.stats.innings], ["Clutch Index", p.stats.clutch_index],
+      [p.stats.per === "match" ? "Knockout matches" : "Knockout innings", p.stats.innings], ["Clutch Index", p.stats.clutch_index],
     ]), event);
     marks.on("pointerenter pointermove focus", tip).on("pointerleave blur", hideTooltip);
     marks.append("circle").attr("class", "ring").attr("r", 9);

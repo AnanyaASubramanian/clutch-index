@@ -107,3 +107,9 @@ export const latestTeam = (player, competition) =>
 
 /** Possessive of a team name: "Mumbai Indians" -> "Mumbai Indians’", "Gujarat Lions" -> "Gujarat Lions’". */
 export const possessive = (name) => `${name}${/s$/.test(name) ? "’" : "’s"}`;
+
+/** The dashboard's URL for a set of filters and, optionally, a selected player's slug. */
+export function dashboardHash({ comp, role, split, min, player }) {
+  const params = { comp, role, split, ...(min == null ? {} : { min }), ...(player ? { player } : {}) };
+  return `#/?${new URLSearchParams(params)}`;
+}

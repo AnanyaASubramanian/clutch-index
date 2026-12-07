@@ -1,6 +1,13 @@
 import { chartTable, quadrant, swingChart, swingSeries } from "../charts.js";
 import { clutchCard } from "../card.js";
-import { COMP_LABEL, esc, minimumFor, oversText, pct, prob, ROLE_TAG, statsFor } from "../util.js";
+import { playerCombobox } from "../combobox.js";
+import {
+  COMP_LABEL, competitionsOf, dashboardHash, esc, mainRole, minimumFor, oversText, pct, prob, ROLE, ROLE_TAG,
+  statsFor,
+} from "../util.js";
+
+// Set when "Show anyway" changes the filters, so the re-drawn chart can focus the player's dot.
+let focusSpotlight = false;
 
 const shown = (state) => (state.comp === "all" ? ["ipl", "icc"] : [state.comp]);
 
@@ -13,6 +20,52 @@ function minimumNote(state, meta) {
   return `Players with ${comps.map((c) => `${minimumFor(state, meta, c)}+ ${COMP_LABEL[c]}`).join(" or ")}
     knockout innings. A T20 World Cup has only three knockouts.`;
 }
+
+/**
+ * For a player the filters hide: the gentlest filters that would show them, why they were
+ * hidden, and the stats to put on their Clutch Card meanwhile.
+ */
+function relaxFor(player, state, meta) {
+  const next = { ...state };
+  const reasons = [];
+  let comps = shown(state).filter((c) => player.stats[c]);
+  if (!comps.length) {
+    next.comp = "all";
+    comps = competitionsOf(player);
+    reasons.push(`no ${COMP_LABEL[state.comp]} knockout innings`);
+  }
+  const has = (role, split) => comps.some((c) => statsFor(player, role, split, c));
+  if (!has(state.role, "playoff")) {
+    next.role = mainRole({ ...player, stats: Object.fromEntries(comps.map((c) => [c, player.stats[c]])) });
+    reasons.push(`no knockout innings as a ${ROLE[state.role].toLowerCase()}`);
+  }
+  if (!has(next.role, state.split)) {
+    next.split = "playoff";
+    reasons.push("no innings in elimination games");
+  }
+  const innings = (c) => statsFor(player, next.role, next.split, c)?.innings ?? 0;
+  const competition = [...comps].sort((a, b) => innings(b) - innings(a))[0];
+  const stats = statsFor(player, next.role, next.split, competition);
+  const minimum = minimumFor(next, meta, competition);
+  if (stats.innings < minimum) {
+    next.min = stats.innings;
+    reasons.push(`${stats.innings} ${COMP_LABEL[competition]} knockout innings, below the minimum of ${minimum}`);
+  }
+  return { next, competition, stats, reasons };
+}
+
+const SEARCH_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9B3C1" stroke-width="2"
+  aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>`;
+
+const chartSearch = `<div class="chart-search">
+    <label class="visually-hidden" for="chart-search">Find a player in the Clutch vs Choke chart</label>
+    <div class="search">${SEARCH_ICON}
+      <input id="chart-search" type="text" placeholder="Find a player…" autocomplete="off" spellcheck="false"
+        role="combobox" aria-expanded="false" aria-controls="chart-search-results" aria-autocomplete="list">
+      <button type="button" class="clear-search" aria-label="Clear player search" hidden>×</button>
+    </div>
+    <ul id="chart-search-results" class="search-results" role="listbox" aria-label="Matching players" hidden></ul>
+  </div>`;
 
 function controls(state, meta) {
   const button = (field, value, label, className = "") =>
@@ -129,7 +182,11 @@ export function dashboard(app, core, moments, myths, state) {
   app.innerHTML = `${controls(state, meta)}
     <section class="row">
       <section class="panel chart-panel">
-        <div class="panel-head"><h2>Clutch vs Choke</h2><span class="note">WPA per match · each dot is a player</span></div>
+        <div class="panel-head chart-head">
+          <div class="title-group"><h2>Clutch vs Choke</h2><span class="note">WPA per match · each dot is a player</span></div>
+          ${chartSearch}
+        </div>
+        <div class="chart-note" id="chart-note" role="status"></div>
         ${points.length ? `<div class="chart" id="quadrant-chart"></div>
           <div class="chart-foot"><span><i class="ipl-marker"></i>IPL knockouts</span>
             <span><i class="icc-marker"></i>ICC knockouts</span></div>
@@ -154,14 +211,65 @@ export function dashboard(app, core, moments, myths, state) {
     </section>`;
   const cleanup = [];
   const card = app.querySelector("#clutch-card");
-  let selection;
-  const select = (entry) => {
-    selection = entry?.key;
+  const note = app.querySelector("#chart-note");
+  const input = app.querySelector("#chart-search");
+  const clear = app.querySelector(".clear-search");
+  let selection, spotlight, chart, relaxed;
+  const showCard = (entry) => {
     card.innerHTML = entry ? clutchCard(entry, state, meta) : `<aside class="card">
       <span class="card-kicker">Clutch Card</span><p class="empty-state">${emptyMessage}</p></aside>`;
   };
-  select(entries[0]);
-  if (points.length) cleanup.push(quadrant(app.querySelector("#quadrant-chart"), points, state, () => selection, select));
+
+  /** Pick a player (or none): their card, their dot in the spotlight, and the URL. */
+  function choose(player, entry, { updateUrl = true } = {}) {
+    spotlight = player ?? null;
+    relaxed = null;
+    note.innerHTML = "";
+    input.value = player?.name ?? "";
+    clear.hidden = !player;
+    const own = player ? entry ?? entries.find((e) => e.player.id === player.id) : entries[0];
+    if (own || !player) {
+      selection = own?.key;
+      showCard(own);
+    } else {
+      const hidden = relaxFor(player, state, meta);
+      relaxed = hidden.next;
+      selection = null;
+      showCard({ player, competition: hidden.competition, stats: hidden.stats, quadrant: hidden.stats.quadrant });
+      note.innerHTML = `<p><strong>${esc(player.name)}</strong> is hidden by the current filters
+        (${esc(hidden.reasons.join("; "))}). Show anyway?</p>
+        <button type="button" class="button" data-relax>Show ${esc(player.name)}</button>`;
+    }
+    chart?.refresh();
+    if (updateUrl) history.replaceState(null, "", dashboardHash({ ...state, player: player?.slug }));
+  }
+
+  if (points.length) {
+    chart = quadrant(app.querySelector("#quadrant-chart"), points, state, {
+      selected: () => selection,
+      spotlight: () => spotlight?.id,
+      select: (entry) => choose(entry.player, entry),
+    });
+    cleanup.push(chart.dispose);
+  }
+  choose(core.bySlug.get(state.player), null, { updateUrl: false });
+  if (focusSpotlight) {
+    focusSpotlight = false;
+    (app.querySelector(".dot.spot") ?? input).focus({ preventScroll: true });
+  }
+
+  playerCombobox({ input, list: app.querySelector("#chart-search-results"), getPlayers: () => players,
+    onPick: (player) => choose(player) });
+  clear.addEventListener("click", () => {
+    choose(null);
+    input.focus();
+  });
+  note.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-relax]") || !relaxed) return;
+    focusSpotlight = true;
+    location.hash = dashboardHash({ ...relaxed, player: spotlight.slug });
+  });
+
   leaderboard(app.querySelector("#leaderboard"), ranked, state, emptyMessage);
   const host = app.querySelector("#season-swing");
   const moment = moments?.season_swings.at(-1);

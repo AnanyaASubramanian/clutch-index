@@ -33,8 +33,14 @@ function responsive(host, height, label, draw, interactive = false) {
   return () => observer.disconnect();
 }
 
-export function quadrant(host, points, state, selected, select) {
-  return responsive(host, 464, "Clutch vs Choke. Adjusted knockout WPA against league WPA per innings.", (d3, svg, width, height) => {
+/**
+ * The Clutch vs Choke scatter. selected() is the key of the dot whose card is showing;
+ * spotlight() is the id of a player picked in the search, whose dots stand out while
+ * every other dot fades. refresh() re-applies both without redrawing the chart.
+ */
+export function quadrant(host, points, state, { selected, spotlight, select }) {
+  let refresh = () => {};
+  const dispose = responsive(host, 464, "Clutch vs Choke. Adjusted knockout WPA against league WPA per innings.", (d3, svg, width, height) => {
     const left = 28, right = width - 2, top = 0, bottom = height - 24;
     const meanX = d3.mean(points, (p) => p.x), meanY = d3.mean(points, (p) => p.y);
     // Leave room around real player positions for the corner labels and outer points.
@@ -78,13 +84,12 @@ export function quadrant(host, points, state, selected, select) {
       .attr("transform", `translate(12,${bottom / 2}) rotate(-90)`).text("Knockout WPA →");
 
     const marks = svg.selectAll("g.dot").data(points, (p) => p.key).join("g")
-      .attr("class", "dot").classed("selected", (p) => p.key === selected())
+      .attr("class", "dot")
       .attr("transform", (p) => `translate(${x(p.x)},${y(p.y)})`)
       .attr("role", "button").attr("tabindex", 0)
       .attr("aria-label", (p) => `Show Clutch Card for ${p.player.name}, ${p.competition.toUpperCase()}`)
       .on("click", (_, p) => {
         select(p);
-        marks.classed("selected", (entry) => entry.key === selected());
         hideTooltip();
       }).on("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -104,20 +109,46 @@ export function quadrant(host, points, state, selected, select) {
     marks.filter((p) => p.competition !== "ipl").append("rect")
       .attr("class", "icc-mark").attr("x", -6).attr("y", -6).attr("width", 12).attr("height", 12).attr("rx", 3);
 
-    // Skip labels whose measured boxes would overlap one another.
-    const placed = [];
-    for (const p of points.slice(0, 12)) {
-      const px = x(p.x), py = y(p.y);
-      const anchor = px > (left + right) / 2 ? "end" : "start";
-      const label = svg.append("text").attr("class", "dot-label").attr("text-anchor", anchor)
-        .attr("x", px + (anchor === "end" ? -10 : 10)).attr("y", py + 4).text(p.player.name);
-      const box = label.node().getBBox();
-      if (box.x < left || box.x + box.width > right || placed.some((b) =>
-        box.x < b.x + b.width + 4 && box.x + box.width + 4 > b.x &&
-        box.y < b.y + b.height + 3 && box.y + box.height + 3 > b.y)) label.remove();
-      else placed.push(box);
-    }
+    // Labels: the spotlit player's always, then the top names whose boxes don't collide.
+    const labels = svg.append("g");
+    const drawLabels = () => {
+      labels.selectAll("*").remove();
+      const spot = spotlight();
+      const placed = [];
+      const forced = points.filter((p) => p.player.id === spot);
+      const rest = points.slice(0, 12).filter((p) => p.player.id !== spot);
+      for (const p of [...forced, ...rest]) {
+        const isSpot = p.player.id === spot;
+        const px = x(p.x), py = y(p.y);
+        const anchor = px > (left + right) / 2 ? "end" : "start";
+        const offset = isSpot ? 14 : 10;
+        const label = labels.append("text").attr("class", `dot-label${isSpot ? " spot-label" : ""}`)
+          .attr("text-anchor", anchor).attr("x", px + (anchor === "end" ? -offset : offset)).attr("y", py + 4)
+          .text(forced.length > 1 ? `${p.player.name} · ${COMP_LABEL[p.competition]}` : p.player.name);
+        let box = label.node().getBBox();
+        if (isSpot && (box.x < left || box.x + box.width > right)) {
+          const flipped = anchor === "end" ? "start" : "end";
+          label.attr("text-anchor", flipped).attr("x", px + (flipped === "end" ? -offset : offset));
+          box = label.node().getBBox();
+        }
+        const collides = placed.some((b) => box.x < b.x + b.width + 4 && box.x + box.width + 4 > b.x &&
+          box.y < b.y + b.height + 3 && box.y + box.height + 3 > b.y);
+        if (!isSpot && (box.x < left || box.x + box.width > right || collides)) label.remove();
+        else placed.push(box);
+      }
+    };
+    refresh = () => {
+      const spot = spotlight();
+      const spotlit = marks.filter((p) => p.player.id === spot);
+      host.classList.toggle("spotlight", !spotlit.empty());
+      marks.classed("selected", (p) => p.key === selected()).classed("spot", (p) => p.player.id === spot);
+      spotlit.raise();
+      labels.raise();
+      drawLabels();
+    };
+    refresh();
   }, true);
+  return { dispose, refresh: () => refresh() };
 }
 
 export function swingSeries(match, moment) {

@@ -1,7 +1,8 @@
 import { clutchCard } from "./card.js";
+import { playerCombobox } from "./combobox.js";
 import { loadCore, loadMoments, loadMyths } from "./data.js";
 import { hideTooltip } from "./tooltip.js";
-import { COMP_LABEL, competitionsOf, esc, mainRole, statsFor } from "./util.js";
+import { COMP_LABEL, competitionsOf, dashboardHash, esc, mainRole, statsFor } from "./util.js";
 import { dashboard } from "./views/dashboard.js";
 import { methodView } from "./views/method.js";
 import { momentsView } from "./views/moments.js";
@@ -12,7 +13,6 @@ const app = document.querySelector("#app");
 const input = document.querySelector("#search");
 const results = document.querySelector("#search-results");
 let core, moments, myths, cleanup, previousRoute, pendingFocus;
-let matches = [], active = -1;
 
 function route() {
   const [path, query] = location.hash.slice(1).split("?");
@@ -26,6 +26,8 @@ function route() {
     comp: ["ipl", "icc"].includes(params.get("comp")) ? params.get("comp") : "all",
     // null: each competition uses its own default (meta.defaults.min_knockout_innings).
     min: Number.isInteger(min) && min >= 1 && min <= 999 ? min : null,
+    // Dashboard only: the player picked in the chart search or by clicking a dot.
+    player: params.get("player") || null,
   };
 }
 
@@ -101,8 +103,7 @@ function render() {
 
 function updateFilter(control, value) {
   const state = { ...route(), [control.dataset.filter]: value };
-  const { comp, role, split, min } = state;
-  const hash = `#/?${new URLSearchParams({ comp, role, split, ...(min == null ? {} : { min }) })}`;
+  const hash = dashboardHash(state);
   if (hash === location.hash) return;
   pendingFocus = `[data-filter="${control.dataset.filter}"]${control.dataset.value ? `[data-value="${control.dataset.value}"]` : ""}`;
   location.hash = hash;
@@ -143,54 +144,15 @@ app.addEventListener("click", async (event) => {
   }
 });
 
-function closeSearch() {
-  results.hidden = true;
-  input.setAttribute("aria-expanded", "false");
-  input.removeAttribute("aria-activedescendant");
-  active = -1;
-}
-
-function search() {
-  const query = input.value.trim().toLowerCase();
-  if (!core || !query) return closeSearch();
-  matches = core.players.filter((p) => p.name.toLowerCase().includes(query)).slice(0, 8);
-  active = -1;
-  input.removeAttribute("aria-activedescendant");
-  results.innerHTML = matches.length ? matches.map((p, i) =>
-    `<li role="option" id="player-option-${i}" aria-selected="false" data-index="${i}">
-      <span>${esc(p.name)}</span><span class="meta">${p.first_season}–${p.last_season}</span></li>`).join("")
-    : '<li class="empty" role="option" aria-disabled="true">No matching players</li>';
-  results.hidden = false;
-  input.setAttribute("aria-expanded", "true");
-}
-
-function openPlayer(index) {
-  const player = matches[index];
-  if (!player) return;
-  input.value = "";
-  closeSearch();
-  location.hash = `#/player/${player.slug}`;
-}
-
-input.addEventListener("input", search);
-input.addEventListener("focus", search);
-input.addEventListener("blur", closeSearch);
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeSearch();
-  if (results.hidden || !matches.length) return;
-  if (event.key === "Enter") {
-    event.preventDefault();
-    openPlayer(Math.max(0, active));
-  }
-  if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
-  event.preventDefault();
-  active = active === -1 && event.key === "ArrowUp" ? matches.length - 1
-    : (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
-  for (const [i, option] of [...results.children].entries()) option.setAttribute("aria-selected", i === active);
-  input.setAttribute("aria-activedescendant", results.children[active].id);
+playerCombobox({
+  input,
+  list: results,
+  getPlayers: () => core?.players,
+  onPick: (player) => {
+    input.value = "";
+    location.hash = `#/player/${player.slug}`;
+  },
 });
-results.addEventListener("pointerdown", (event) => event.preventDefault());
-results.addEventListener("click", (event) => openPlayer(Number(event.target.closest("[data-index]")?.dataset.index)));
 document.querySelector(".skip-link").addEventListener("click", (event) => {
   event.preventDefault();
   app.focus();

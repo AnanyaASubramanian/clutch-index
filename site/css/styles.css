@@ -98,9 +98,10 @@ button { font: inherit; color: inherit; }
   list-style: none; margin: 0; padding: 6px; background: var(--panel-2);
   border: 1px solid var(--border-2); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
-.search-results li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.search-results li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
 .search-results li[aria-selected="true"], .search-results li:hover { background: var(--raised); }
-.search-results .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.search-results .name { color: var(--text); font-weight: 500; }
+.search-results .meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search-results .empty { color: var(--muted); cursor: default; }
 
 /* --- Layout ------------------------------------------------------------------ */
@@ -187,6 +188,28 @@ main:focus { outline: none; }
 .dot:focus-visible circle.ring { stroke: var(--text); }
 .dot circle.ring { fill: none; stroke: transparent; stroke-width: 2; }
 .dot.selected circle.ring { stroke: var(--text-strong); }
+/* Chart search: a player picked here is spotlit and every other dot fades back. */
+.chart-head { align-items: center; }
+.chart-head .title-group { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.chart-search { position: relative; flex: 0 1 260px; min-width: 200px; }
+.chart-search .search { max-width: 260px; padding-right: 6px; }
+.chart-search .search-results { top: 46px; left: 0; right: auto; width: 100%; max-width: none; background: var(--panel); border-color: var(--border); }
+.clear-search {
+  flex: none; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); font: 500 20px/1 var(--sans); cursor: pointer;
+}
+.clear-search:hover { background: var(--raised); color: var(--text-strong); }
+.chart-note:empty { display: none; }
+.chart-note {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  background: var(--raised); border: 1px solid var(--border-2); border-radius: 10px; padding: 10px 14px; font-size: 14px;
+}
+.chart-note p { margin: 0; color: var(--text-body); }
+.chart.spotlight .dot:not(.spot), .chart.spotlight .dot-label:not(.spot-label) { opacity: 0.35; }
+.dot.spot circle.mark { r: 9; }
+.dot.spot .icc-mark { transform: scale(1.5); }
+.dot.spot circle.ring, .dot.spot.selected circle.ring { r: 14; stroke: var(--accent); stroke-width: 2.5; }
+.dot-label.spot-label { fill: var(--text-strong); font-weight: 700; font-size: 13px; }
 .dot-label { fill: var(--text); font: 600 12px var(--sans); pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 .chart-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; }
 
@@ -374,6 +397,8 @@ main { max-width: 1424px; }
   .search-wrap { justify-content: flex-start; }
   .search { max-width: none; }
   .search-results { max-width: none; }
+  .chart-search { flex-basis: 100%; }
+  .chart-search .search { max-width: none; }
   .segmented button { padding: 9px; }
 }
 

@@ -441,3 +441,7 @@ button.moment .what { display: flex; flex-direction: column; gap: 2px; min-width
   .moment-feature { position: static; }
   .moment-list { max-height: none; }
 }
+
+/* Competitions (Phase 6) */
+td.na { color: var(--muted); }
+.comp-switch { width: fit-content; margin-bottom: 12px; }

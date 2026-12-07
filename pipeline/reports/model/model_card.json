@@ -13,5 +13,19 @@
     "a_end": 0.052038548987140644,
     "c_end": -0.4446087262533228
   },
-  "first_innings_model": "projected score through the chase model"
+  "first_innings_model": "projected score through the chase model",
+  "world_cup_check": {
+    "matches": 328,
+    "balls": 74859,
+    "calibration_error": {
+      "chase": {
+        "world_cups": 0.0148,
+        "ipl": 0.0066
+      },
+      "first_innings": {
+        "world_cups": 0.0589,
+        "ipl": 0.012
+      }
+    }
+  }
 }

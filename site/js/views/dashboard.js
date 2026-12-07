@@ -1,6 +1,18 @@
 import { chartTable, quadrant, swingChart, swingSeries } from "../charts.js";
 import { clutchCard } from "../card.js";
-import { esc, oversText, pct, prob, ROLE_TAG, statsFor } from "../util.js";
+import { COMP_LABEL, esc, minimumFor, oversText, pct, prob, ROLE_TAG, statsFor } from "../util.js";
+
+const shown = (state) => (state.comp === "all" ? ["ipl", "icc"] : [state.comp]);
+
+/** "6+ knockout innings", or per competition when each uses its own default. */
+function minimumNote(state, meta) {
+  const comps = shown(state);
+  if (state.min != null || comps.length === 1) {
+    return `Players with ${minimumFor(state, meta, comps[0])}+ knockout innings.`;
+  }
+  return `Players with ${comps.map((c) => `${minimumFor(state, meta, c)}+ ${COMP_LABEL[c]}`).join(" or ")}
+    knockout innings. A T20 World Cup has only three knockouts.`;
+}
 
 function controls(state, meta) {
   const button = (field, value, label, className = "") =>
@@ -21,8 +33,10 @@ function controls(state, meta) {
       <div class="pills" role="group" aria-label="Role and sample size">
         ${button("role", "bat", "Batters", "pill")}
         ${button("role", "bowl", "Bowlers", "pill")}
-        <label class="pill minimum">Min <input type="number" min="1" max="999" value="${state.min}"
-          aria-label="Minimum knockout innings" data-filter="min"> knockouts</label>
+        <label class="pill minimum">Min <input type="number" min="1" max="999"
+          value="${state.min ?? (state.comp === "all" ? "" : minimumFor(state, meta, state.comp))}"
+          placeholder="${shown(state).map((c) => minimumFor(state, meta, c)).join("/")}"
+          aria-label="Minimum knockout innings. Leave empty for each competition's default." data-filter="min"> knockouts</label>
       </div>
       <div class="pills" role="group" aria-label="Match stage">
         ${button("split", "elimination", "Knockouts only", "pill")}
@@ -32,11 +46,10 @@ function controls(state, meta) {
   </section>`;
 }
 
-function rankings(players, state) {
-  const competitions = state.comp === "all" ? ["ipl", "icc"] : [state.comp];
-  const entries = players.flatMap((player) => competitions.flatMap((competition) => {
+function rankings(players, state, meta) {
+  const entries = players.flatMap((player) => shown(state).flatMap((competition) => {
     const stats = statsFor(player, state.role, state.split, competition);
-    if (!stats || stats.innings < state.min) return [];
+    if (!stats || stats.innings < minimumFor(state, meta, competition)) return [];
     return [{ player, competition, stats, key: `${player.id}/${competition}`,
       x: stats.league_adj_wpa_per_innings, y: stats.adj_wpa_per_innings, quadrant: stats.quadrant }];
   })).sort((a, b) => b.stats.clutch_index - a.stats.clutch_index || b.y - a.y ||
@@ -75,7 +88,7 @@ function leaderboard(host, entries, state, emptyMessage) {
       <tbody>${rows.map(({ player, stats, rank, competition }) => `<tr>
         <td class="rank">${rank}</td>
         <td class="player"><a href="#/player/${esc(player.slug)}?role=${state.role}&split=${state.split}&comp=${competition}">${esc(player.name)}</a>
-          <span class="role">${ROLE_TAG[state.role]}</span></td>
+          <span class="role">${ROLE_TAG[state.role]}${state.comp === "all" ? ` · ${COMP_LABEL[competition]}` : ""}</span></td>
         ${["ipl", "icc"].map((key) => `<td class="r">${values({ player }, key) == null ? "—" : pct(values({ player }, key))}</td>`).join("")}
         <td class="r"><span class="idx${rank <= 3 ? " hi" : ""}">${stats.clutch_index}</span></td>
       </tr>`).join("")}</tbody></table></div>` : `<p class="empty-state">${emptyMessage}</p>`}`;
@@ -98,7 +111,7 @@ function leaderboard(host, entries, state, emptyMessage) {
 
 export function dashboard(app, core, moments, myths, state) {
   const { players, meta } = core;
-  const { entries, ranked } = rankings(players, state);
+  const { entries, ranked } = rankings(players, state, meta);
   const points = entries.filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y));
   if (points.length) {
     const mean = (axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
@@ -120,7 +133,9 @@ export function dashboard(app, core, moments, myths, state) {
         ${points.length ? `<div class="chart" id="quadrant-chart"></div>
           <div class="chart-foot"><span><i class="ipl-marker"></i>IPL knockouts</span>
             <span><i class="icc-marker"></i>ICC knockouts</span></div>
-          ${state.comp === "all" && !meta.coverage.icc ? '<p class="stat-note">ICC event data isn’t available yet.</p>' : ""}
+          <p class="stat-note">${minimumNote(state, meta)}${state.comp === "all"
+            ? " Each index compares a player with others in the same competition; a player with both appears twice."
+            : ""}</p>
           ${chartTable(["Player", "Competition", "League WPA / innings", "Knockout WPA / innings", "Innings", "Clutch Index"],
             points.map((p) => [p.player.name, p.competition.toUpperCase(), pct(p.x), pct(p.y), p.stats.innings, p.stats.clutch_index]))}`
           : `<p class="empty-state">${entries.length ? "League WPA is unavailable for these players." : emptyMessage}</p>`}

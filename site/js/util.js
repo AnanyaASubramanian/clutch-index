@@ -75,16 +75,35 @@ export function debounce(fn, ms) {
   };
 }
 
+export const COMPETITIONS = ["ipl", "icc"];
+export const COMP_LABEL = { ipl: "IPL", icc: "ICC" };
+/** What a competition's non-knockout games are called. */
+export const LEAGUE_LABEL = { ipl: "league games", icc: "World Cup group games" };
+
 /** The player's stats for one role and split (playoff, elimination, league, all). */
 export const statsFor = (player, role, split, competition = "ipl") => player?.stats?.[competition]?.[role]?.[split] ?? null;
 
-export const roles = (player) => ["bat", "bowl"].filter((r) => player.stats.ipl[r]);
+/** Competitions the player has knockout stats in, IPL first. */
+export const competitionsOf = (player) => COMPETITIONS.filter((c) => player.stats[c]);
+
+/** Roles the player has knockout stats in, in any competition. */
+export const roles = (player) => ["bat", "bowl"].filter((r) => competitionsOf(player).some((c) => player.stats[c][r]));
+
+const knockouts = (player, role) => competitionsOf(player)
+  .reduce((sum, c) => sum + (statsFor(player, role, "playoff", c)?.innings ?? 0), 0);
 
 /** The role with more knockout innings: the one a player is best known for in big games. */
 export function mainRole(player) {
-  const rs = roles(player);
-  return rs.sort((a, b) => (statsFor(player, b, "playoff")?.innings ?? 0) - (statsFor(player, a, "playoff")?.innings ?? 0))[0];
+  return roles(player).sort((a, b) => knockouts(player, b) - knockouts(player, a))[0];
 }
+
+/** The minimum knockout innings for a competition: the one chosen, or its default. */
+export const minimumFor = (state, meta, competition) => state.min ?? meta.defaults.min_knockout_innings[competition];
+
+/** Most recent team in a competition (IPL franchise or country), or in any competition. */
+export const latestTeam = (player, competition) =>
+  (competition ? player.teams?.[competition]?.[0] : null)
+  ?? COMPETITIONS.map((c) => player.teams?.[c]?.[0]).find(Boolean) ?? "";
 
 /** Possessive of a team name: "Mumbai Indians" -> "Mumbai Indians’", "Gujarat Lions" -> "Gujarat Lions’". */
 export const possessive = (name) => `${name}${/s$/.test(name) ? "’" : "’s"}`;

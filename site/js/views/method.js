@@ -15,18 +15,26 @@ function robustnessTable(views) {
     </tbody></table></div>`;
 }
 
+const pts = (x) => `${(x * 100).toFixed(1)} points`;
+
 export function methodView(app, meta) {
-  const ipl = meta.coverage.ipl;
+  const { ipl, icc } = meta.coverage;
   const [first, last] = ipl.seasons;
-  const p = meta.index.parameters;
+  const p = meta.index.parameters.ipl;
   const kBat = Math.round(p["bat/playoff"].k_balls / 10) * 10;
   const kBowl = Math.round(p["bowl/playoff"].k_balls / 10) * 10;
   const min = meta.defaults.min_knockout_innings;
+  const check = meta.model.world_cup_check;
   const sections = [
     ["data", "The data", `
-      <p>Every ball of every IPL match from ${first} to ${last}: ${fmt(ipl.matches)} matches, from
+      <p>Every ball of every IPL match from ${first} to ${last} (${fmt(ipl.matches)} matches)${icc ? ` and every
+        men’s T20 World Cup match from ${icc.seasons[0]} to ${icc.seasons[1]} (${fmt(icc.matches)} matches)` : ""}, from
         <a href="${esc(meta.source.url)}">${esc(meta.source.name)}</a> (${esc(meta.source.license)}).
-        Matches with no result are left out. ${fmt(meta.balls_with_wpa)} balls carry a win probability.</p>`],
+        Matches with no result are left out. ${fmt(meta.balls_with_wpa)} balls carry a win probability.</p>
+      ${icc ? `<p>“ICC” on this site means the men’s T20 World Cup. Fifty-over World Cups and the Champions Trophy
+        are a different format, and bilateral T20 internationals aren’t tournaments with knockouts. One World Cup
+        knockout is missing: Cricsheet has no ball-by-ball record of the 2024 semi-final between South Africa and
+        Afghanistan.</p>` : ""}`],
     ["win-probability", "Win probability", `
       <p>Before and after every ball, a model estimates each side’s chance of winning from the match situation alone:
         runs needed, balls left and wickets in hand in a chase; in the first innings, a forecast of the final
@@ -35,7 +43,18 @@ export function methodView(app, meta) {
         what they did compared with an average side in the same spot. Scoring has risen from about 160 to about 195
         an innings since the early 2010s, so runs are rescaled to a common scale, like adjusting prices for inflation.</p>
       <p class="stat-note">Model: ${esc(meta.model.chase_model)}; trained on ${fmt(meta.model.balls)} balls from
-        ${fmt(meta.model.matches)} matches and checked on seasons it never saw.</p>`],
+        ${fmt(meta.model.matches)} IPL matches and checked on seasons it never saw.</p>
+      ${check ? `<p><strong>World Cups.</strong> The model learns only from the IPL. World Cup matches are scored by
+        the same model, which has never seen an international game, so the ${fmt(check.matches)} World Cup matches it
+        scored are a clean
+        test. In chases its probabilities are off by ${pts(check.calibration_error.chase.world_cups)} on average
+        (${pts(check.calibration_error.chase.ipl)} for IPL seasons it didn’t see). In the first innings they’re off by
+        ${pts(check.calibration_error.first_innings.world_cups)} (IPL: ${pts(check.calibration_error.first_innings.ipl)}):
+        at World Cups the side batting first wins a little more often than the model expects. A steady gap like that
+        mostly cancels out of WPA, which measures how much each ball <em>changes</em> the probability.</p>
+      <p>Scoring levels are tracked within each competition: the last 60 IPL matches for an IPL game, the last 20
+        World Cup matches for a World Cup game, since tournaments are two years apart and conditions change
+        between them.</p>` : ""}`],
     ["wpa", "Win Probability Added (WPA)", `
       <p>Each ball’s change in win probability is credited to the batter on strike (or the batter who was out),
         and the same amount, with the sign flipped, to the bowler. Wides go to no batter, since the striker couldn’t
@@ -53,7 +72,10 @@ export function methodView(app, meta) {
       <p><strong>All playoffs</strong> (the default) means every IPL playoff: Qualifier 1, the Eliminator,
         Qualifier 2 and the Final, plus the semi-finals of early seasons. That’s ${ipl.playoff_matches} matches.</p>
       <p><strong>Knockouts only</strong> drops Qualifier 1, because its loser gets a second chance. It leaves the
-        ${ipl.elimination_matches} matches where the loser goes home. The 2010 third-place play-off is in neither set.</p>`],
+        ${ipl.elimination_matches} matches where the loser goes home. The 2010 third-place play-off is in neither set.</p>
+      ${icc ? `<p>At a <strong>T20 World Cup</strong>, the knockouts are the semi-finals and the final:
+        ${icc.playoff_matches} matches. Group games, first rounds and Super 8, 10 and 12 games are the World Cup’s
+        “league” games. Every World Cup knockout sends the loser home, so both settings give the same matches.</p>` : ""}`],
     ["rain", "Rain-affected matches", `
       <p>A ball is used only if we know the innings length, and in a chase the target, that applied when it was
         bowled. Matches shortened before the start are modelled at their reduced length. In a Duckworth–Lewis
@@ -72,11 +94,19 @@ export function methodView(app, meta) {
         behind it.</p>
       <p><strong>Range.</strong> Each Clutch Card shows an estimated range: the middle 80% of the index across
         many replays of history, each resampling the player’s knockout matches. A wide range means a short record.</p>
-      <p><strong>Minimum sample.</strong> The leaderboard and chart show players with at least ${min} knockout
-        innings by default; change it with the Min control on the dashboard.</p>`],
+      <p><strong>World Cups.</strong> World Cup players are indexed against each other, not against IPL players, so
+        an IPL index and a World Cup index each say how a player compares within that competition. The spread
+        between players that sets the blending is measured only among players who have played a World Cup knockout:
+        group games include Associate nations, and the gap between their players and the Test nations’ would
+        otherwise make knockout records look more reliable than they are.</p>
+      <p><strong>Minimum sample.</strong> The leaderboard and chart show players with at least ${min.ipl} IPL
+        knockout innings${min.icc ? ` or ${min.icc} World Cup knockout innings` : ""} by default. A World Cup has
+        only three knockouts, and no one has played more than eight. Change it with the Min control on the
+        dashboard.</p>`],
     ["quadrants", "The four quadrants", `
-      <p>The Clutch vs Choke chart puts each player’s knockout WPA per innings against their league WPA per innings,
-        both blended the same way, and splits at the average of the players shown.</p>
+      <p>The Clutch vs Choke chart puts each player’s knockout WPA per innings against their league WPA per innings
+        (World Cup group games, for World Cup players), both blended the same way, and splits at the average of the
+        players shown.</p>
       <ul class="method-list">
         <li><span class="qtag" style="--qc:var(--q-big_game_hunter)">${esc(meta.quadrants.big_game_hunter)}</span>: above average in league games and in knockouts.</li>
         <li><span class="qtag" style="--qc:var(--q-rise_to_the_occasion)">${esc(meta.quadrants.rise_to_the_occasion)}</span>: below average in league games, above it in knockouts.</li>
@@ -88,15 +118,18 @@ export function methodView(app, meta) {
       ${robustnessTable(meta.robustness.views)}
       <p class="stat-note">Rank correlation: 1.00 means the two versions put players in exactly the same order.
         The last column resamples the knockout matches instead of the model: median, with the 10th–90th percentile.</p>
-      <p>Knockout form also barely repeats from one set of knockouts to the next; see
+      <p>The model check covers IPL matches. World Cup matches were never part of training, so both versions of
+        the model give them the same probabilities; their index ranges still come from resampling their knockouts.</p>
+      <p>Knockout form also barely repeats from one set of knockouts to the next, or from the IPL to the World Cup; see
         <a href="#/myths">Myth Busters</a>. Read any single Clutch Index as a summary of what happened, not a
         prediction.</p>`],
     ["limits", "What it doesn’t capture", `
       <ul class="method-list">
         <li>Fielding and captaincy aren’t modelled: a dropped catch or a brilliant run-out lands on the bowler.</li>
         <li>The non-striker gets nothing, even when their running made the run possible.</li>
-        <li>Team and venue strength: the model compares every player with an average side.</li>
-        <li>Only the IPL, for now. ICC events are next.</li>
+        <li>Team and venue strength: the model compares every player with an average side, including in World Cup
+          group games between a Test nation and an Associate.</li>
+        <li>Only men’s T20 cricket: the IPL and the T20 World Cup.</li>
       </ul>`],
   ];
   app.innerHTML = `<section class="hero"><div class="hero-text"><div class="eyebrow">Method</div>

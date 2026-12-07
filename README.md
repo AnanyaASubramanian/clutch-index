@@ -6,10 +6,11 @@ The Clutch Index measures how cricketers perform under pressure in T20 cricket, 
 knockout matches in particular. A ball-by-ball win-probability model rates how much each
 delivery could swing a match (*leverage*). Each player then gets credit for the
 **Win Probability Added (WPA)** they produce. Comparing a player's WPA in ordinary games
-with their WPA in knockouts, in both the IPL and ICC tournaments, gives the Clutch Index.
+with their WPA in knockouts, in both the IPL and the men's T20 World Cup, gives the
+Clutch Index.
 
-> 🚧 Work in progress. The IPL version is complete: pipeline, win-probability model,
-> Clutch Index and the website. ICC tournaments come next (Phase 6).
+> All six phases are built: the pipeline, the win-probability model, the Clutch Index for
+> the IPL (2008–2026) and the men's T20 World Cup (2007–2026), and the website.
 >
 > **Live site:** https://ananyaasubramanian.github.io/clutch-index/
 
@@ -49,7 +50,7 @@ Commons Attribution License.
 
 | `stage` | Includes | `is_elimination` |
 |---|---|---|
-| `league` | League and group games | false |
+| `league` | League and group games (World Cup first rounds and Super 8 / 10 / 12 too) | false |
 | `playoff` | Qualifier 1, Eliminator, Qualifier 2, semi-finals, Final | **true**, except Qualifier 1 (its loser gets a second chance) |
 | `third_place` | The 2010 third-place play-off. Not in either knockout set | false |
 
@@ -58,6 +59,22 @@ Stages come from Cricsheet's `event.stage` field. League games are identified by
 date (see `sql/01_match_info.sql`). Anything that still can't be classified goes into
 `reports/unclassified_matches.csv`, and the pipeline never guesses. Every IPL match
 through 2026 is currently classified.
+
+### Competitions
+
+Two Cricsheet archives are downloaded: the IPL and every men's T20 international. Only
+the events listed in [`seeds/competitions.csv`](pipeline/seeds/competitions.csv) are kept:
+the IPL (`IPL`) and the men's T20 World Cup (`ICC`). Bilateral T20Is and qualifiers are
+dropped. Cricsheet has no file for one World Cup knockout, the 2024 semi-final between
+South Africa and Afghanistan.
+
+- The win-probability model trains on **IPL matches only** and scores World Cup matches
+  it has never seen: an out-of-sample test, reported in
+  `reports/model/reliability_world_cups.png`.
+- Scoring levels are tracked per competition: the last 60 IPL matches, or the last 20
+  World Cup matches.
+- Each competition has its own Clutch Index. World Cup players qualify at 3 knockout
+  innings (IPL: 6), since a World Cup has three knockouts.
 
 ### Rain-affected and incomplete matches
 
@@ -154,8 +171,8 @@ select stage_label, count(*) from matches where competition = 'IPL' group by 1;
 | Page | What it shows |
 |---|---|
 | Dashboard | Clutch vs Choke chart, leaderboard, a Clutch Card, the season's biggest swing |
-| Player Cards | Every player with a playoff innings; each has a shareable Clutch Card |
-| Big Moments | The biggest single balls and overs in IPL playoffs, and each season's biggest over |
+| Player Cards | Every player with an IPL playoff or World Cup knockout innings; each has a shareable Clutch Card per competition |
+| Big Moments | The biggest single balls and overs in IPL playoffs and World Cup knockouts, and each IPL season's biggest over |
 | Myth Busters | Big-game claims tested against the data ([how verdicts are set](pipeline/clutch/metrics/myths.py)) |
 | Method | Plain-language notes on the model, WPA, the index and its limits |
 
@@ -177,4 +194,4 @@ The link-preview image `site/og-image.png` is rendered from
 - [x] **Phase 3:** Leverage, WPA, Clutch Index, JSON export
 - [x] **Phase 4:** Website: Dashboard and player pages
 - [x] **Phase 5:** Moments, Myths, Methodology, Open Graph image, deployment
-- [ ] **Phase 6:** ICC / T20I data and IPL vs International comparisons
+- [x] **Phase 6:** ICC / T20I data and IPL vs International comparisons

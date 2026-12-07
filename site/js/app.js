@@ -1,7 +1,7 @@
 import { clutchCard } from "./card.js";
 import { loadCore, loadMoments, loadMyths } from "./data.js";
 import { hideTooltip } from "./tooltip.js";
-import { esc, mainRole, statsFor } from "./util.js";
+import { COMP_LABEL, competitionsOf, esc, mainRole, statsFor } from "./util.js";
 import { dashboard } from "./views/dashboard.js";
 import { methodView } from "./views/method.js";
 import { momentsView } from "./views/moments.js";
@@ -24,7 +24,8 @@ function route() {
     role: params.get("role") === "bowl" ? "bowl" : "bat",
     split: params.get("split") === "elimination" ? "elimination" : "playoff",
     comp: ["ipl", "icc"].includes(params.get("comp")) ? params.get("comp") : "all",
-    min: Number.isInteger(min) && min >= 1 && min <= 999 ? min : core.meta.defaults.min_knockout_innings,
+    // null: each competition uses its own default (meta.defaults.min_knockout_innings).
+    min: Number.isInteger(min) && min >= 1 && min <= 999 ? min : null,
   };
 }
 
@@ -35,6 +36,25 @@ const TITLES = {
 function empty(title, description) {
   app.innerHTML = `<section class="panel coming"><h1>${title}</h1><p>${description}</p>
     <a href="#/">Dashboard</a></section>`;
+}
+
+function playerPage(player, state) {
+  const comps = competitionsOf(player);
+  const competition = comps.includes(state.comp) ? state.comp : comps[0];
+  const own = { ...player, stats: { [competition]: player.stats[competition] } };
+  const asked = location.hash.includes("role=") ? state.role : mainRole(own);
+  const role = statsFor(player, asked, "playoff", competition) ? asked : mainRole(own);
+  const split = state.split;
+  const stats = statsFor(player, role, split, competition);
+  const switcher = comps.length > 1 ? `<nav class="segmented comp-switch" aria-label="Competition">
+    ${comps.map((c) => `<a class="segment" href="#/player/${esc(player.slug)}?comp=${c}&role=${role}&split=${split}"
+      ${c === competition ? 'aria-current="true"' : ""}>${COMP_LABEL[c]} knockouts</a>`).join("")}</nav>` : "";
+  if (!stats) {
+    empty(esc(player.name), "No knockout innings for this role and stage. Try All playoffs.");
+    return;
+  }
+  app.innerHTML = `<div class="player-preview">${switcher}${clutchCard(
+    { player, stats, competition, quadrant: stats.quadrant }, { role, split }, core.meta)}</div>`;
 }
 
 function render() {
@@ -63,15 +83,7 @@ function render() {
     const player = core.bySlug.get(state.path.split("/")[2]);
     title = player ? player.name : "Player unavailable";
     if (!player) empty("Player unavailable", "Search for another player by name.");
-    else {
-      const competition = state.comp === "all" ? "ipl" : state.comp;
-      const role = location.hash.includes("role=") ? state.role : mainRole(player);
-      const split = state.split;
-      const stats = statsFor(player, role, split, competition);
-      if (!stats) empty(esc(player.name), "No data for this role and competition.");
-      else app.innerHTML = `<div class="player-preview">${clutchCard(
-        { player, stats, competition, quadrant: stats.quadrant }, { role, split }, core.meta)}</div>`;
-    }
+    else playerPage(player, state);
   } else {
     title = "Page unavailable";
     empty(title, "Return to the dashboard to continue.");
@@ -90,7 +102,7 @@ function render() {
 function updateFilter(control, value) {
   const state = { ...route(), [control.dataset.filter]: value };
   const { comp, role, split, min } = state;
-  const hash = `#/?${new URLSearchParams({ comp, role, split, min })}`;
+  const hash = `#/?${new URLSearchParams({ comp, role, split, ...(min == null ? {} : { min }) })}`;
   if (hash === location.hash) return;
   pendingFocus = `[data-filter="${control.dataset.filter}"]${control.dataset.value ? `[data-value="${control.dataset.value}"]` : ""}`;
   location.hash = hash;
@@ -99,8 +111,12 @@ function updateFilter(control, value) {
 app.addEventListener("change", (event) => {
   const control = event.target;
   if (control.dataset.filter !== "min") return;
-  if (!control.value || !control.validity.valid) {
-    control.value = route().min;
+  if (!control.value) {
+    updateFilter(control, null);
+    return;
+  }
+  if (!control.validity.valid) {
+    control.value = route().min ?? "";
     return;
   }
   updateFilter(control, control.valueAsNumber);

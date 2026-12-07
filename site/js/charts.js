@@ -1,4 +1,4 @@
-import { esc, oversText, pct, prob, ROLE } from "./util.js";
+import { COMP_LABEL, esc, latestTeam, oversText, pct, prob, ROLE } from "./util.js";
 import { showTooltip, hideTooltip, tipHtml } from "./tooltip.js";
 
 export function chartTable(headers, rows) {
@@ -73,7 +73,7 @@ export function quadrant(host, points, state, selected, select) {
       text.selectAll("tspan").data(words).join("tspan").attr("x", cx).attr("dy", (_, i) => i ? 13 : 0).text((word) => word);
     }
     svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
-      .attr("x", (left + right) / 2).attr("y", height - 3).text("League / bilateral WPA →");
+      .attr("x", (left + right) / 2).attr("y", height - 3).text("League / group-stage WPA →");
     svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
       .attr("transform", `translate(12,${bottom / 2}) rotate(-90)`).text("Knockout WPA →");
 
@@ -93,7 +93,8 @@ export function quadrant(host, points, state, selected, select) {
         }
       });
     const tip = (event, p) => showTooltip(tipHtml(esc(p.player.name), [
-      ["Team / role", `${esc(p.player.teams[0] ?? p.competition.toUpperCase())} · ${ROLE[state.role]}`],
+      ["Team / role", `${esc(latestTeam(p.player, p.competition) || COMP_LABEL[p.competition])} · ${ROLE[state.role]}`],
+      ["Competition", COMP_LABEL[p.competition]],
       ["League WPA / innings", pct(p.x)], ["Knockout WPA / innings", pct(p.y)],
       ["Knockout innings", p.stats.innings], ["Clutch Index", p.stats.clutch_index],
     ]), event);

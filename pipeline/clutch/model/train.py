@@ -403,6 +403,26 @@ def score_unseen(df: pd.DataFrame, pred: pd.DataFrame, res: Results) -> None:
             res.add(ICC_CHECK, model, part, pred.loc[part.index, "wp_before"].to_numpy(), name)
 
 
+def unseen_summary(res: Results) -> dict | None:
+    """Calibration error on World Cup balls next to the IPL's out-of-season figure."""
+    rows = pd.DataFrame(res.rows)
+    rows = rows[(rows.subset == "all balls") & rows.model.isin([PRODUCTION, "Projected score"])]
+    if not (rows.experiment == ICC_CHECK).any():
+        return None
+    pick = lambda exp, inn: rows[(rows.experiment == exp) & (rows.innings == inn)].iloc[0]  # noqa: E731
+    wc = {inn: pick(ICC_CHECK, inn) for inn in INNINGS_NAME.values()}
+    ipl = {inn: pick("leave-one-season-out", inn) for inn in INNINGS_NAME.values()}
+    return {
+        "matches": int(wc["1st innings"].matches),
+        "balls": int(sum(r.balls for r in wc.values())),
+        # Average gap between predicted and observed win rates (expected calibration error)
+        "calibration_error": {
+            key: {"world_cups": round(float(wc[inn].ece), 4), "ipl": round(float(ipl[inn].ece), 4)}
+            for key, inn in (("chase", "2nd innings"), ("first_innings", "1st innings"))
+        },
+    }
+
+
 def write_ball_wp(
     con: duckdb.DuckDBPyConnection, df: pd.DataFrame, final: pd.DataFrame, oos: pd.DataFrame
 ) -> None:
@@ -470,6 +490,7 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
                 "chase_model": "era-adjusted logistic regression with curvature terms",
                 "phase_calibration": vars(final_model.calibration),
                 "first_innings_model": "projected score through the chase model",
+                "world_cup_check": unseen_summary(res),
             },
             indent=2,
         )

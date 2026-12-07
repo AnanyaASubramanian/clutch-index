@@ -2,8 +2,8 @@ import { ballsBefore, chartTable, swingChart, swingSeries } from "../charts.js";
 import { esc, oversText, pct, possessive, prob, signClass } from "../util.js";
 
 const VIEWS = {
-  balls: { label: "Single balls", note: "The 25 balls that moved win probability most in IPL playoffs" },
-  overs: { label: "Whole overs", note: "The 15 overs that moved win probability most in IPL playoffs" },
+  balls: { label: "Single balls", note: "The 25 balls that moved win probability most in IPL playoffs and T20 World Cup knockouts" },
+  overs: { label: "Whole overs", note: "The 15 overs that moved win probability most in IPL playoffs and T20 World Cup knockouts" },
   seasons: { label: "Season by season", note: "The biggest over of each IPL season, league games included" },
 };
 
@@ -56,8 +56,8 @@ export function momentsView(app, core, moments, params) {
   app.innerHTML = `<section class="hero">
       <div class="hero-text"><div class="eyebrow">Big Moments</div>
         <h1>The balls that swung a season</h1>
-        <p>Win probability can jump 80 points on one delivery. These are the biggest swings in IPL history:
-          single balls, whole overs, and the wildest over of every season.</p></div>
+        <p>Win probability can jump 80 points on one delivery. These are the biggest swings in IPL playoffs and
+          T20 World Cup knockouts: single balls, whole overs, and the wildest over of every IPL season.</p></div>
       <div class="controls"><div class="segmented" role="group" aria-label="Moment type">
         ${Object.entries(VIEWS).map(([key, { label }]) => `<a class="segment" href="#/moments?view=${key}"
           ${key === view ? 'aria-current="true"' : ""}>${label}</a>`).join("")}

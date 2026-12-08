@@ -53,6 +53,15 @@ Matches with no `event.stage` but a `match_number` are league games. If a stage 
 isn't in this table, the match is logged to `reports/unclassified_matches.csv` instead of
 being guessed. To classify it, add a row here.
 
+## `venue_aliases.csv`
+
+Grounds that have been renamed, so their matches count as one venue
+(`sql/07_venues.sql`). `name` is the Cricsheet venue name with everything after the first
+comma removed (the city or district), `venue` is the name to use. City suffixes and city
+spellings (Bangalore / Bengaluru) are handled by that rule and need no row here. The
+Sardar Patel Stadium, Motera is deliberately not merged with the Narendra Modi Stadium: it
+was demolished and rebuilt. Every mapping is listed in `reports/venue_mapping.csv`.
+
 ## `dl_revisions.csv`
 
 When rain reduces a match, Cricsheet records the **final** revised target and overs, but

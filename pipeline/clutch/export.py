@@ -576,9 +576,11 @@ def build_cells(con: duckdb.DuckDBPyConnection, ids: list[str]) -> dict:
     innings appear too: they shape the league baseline and the spread of talent.
     Card-only fields are zeroed for them, which the engine never reads.
     """
-    cells = con.execute("select * from player_cells order by season, competition, player_id").df()
+    cells = con.execute(
+        "select * from player_cells order by season, competition, player_id, role, team, bucket"
+    ).df()
     match_cells = con.execute(
-        "select * from player_match_cells order by season, competition, player_id"
+        "select * from player_match_cells order by season, competition, player_id, team, bucket"
     ).df()
     players = sorted(set(cells.player_id))
     teams = sorted(set(cells.team) | set(match_cells.team))

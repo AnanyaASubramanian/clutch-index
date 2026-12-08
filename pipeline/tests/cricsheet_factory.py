@@ -67,6 +67,8 @@ def match(
     teams: tuple[str, str] = ("Alpha", "Beta"),
     overs: int = 20,
     match_type: str = "T20",
+    venue: str = "Test Ground",
+    city: str | None = None,
 ) -> dict[str, Any]:
     names: dict[str, set[str]] = {t: set() for t in teams}
     for inn in innings_list:
@@ -95,7 +97,8 @@ def match(
             "team_type": "club",
             "teams": list(teams),
             "toss": {"winner": teams[0], "decision": "bat"},
-            "venue": "Test Ground",
+            "venue": venue,
+            **({"city": city} if city else {}),
         },
         "innings": innings_list,
     }

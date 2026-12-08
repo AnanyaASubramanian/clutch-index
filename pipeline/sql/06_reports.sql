@@ -5,7 +5,7 @@ create or replace view report_unclassified_matches as
 select match_id, competition, season, match_date, event_name, stage_raw, match_number, team1, team2
 from match_info
 where stage is null
-order by match_date;
+order by match_date, match_id;
 
 -- Every rain-affected or shortened innings and what the pipeline did with it.
 create or replace view report_rain_affected_innings as
@@ -29,7 +29,7 @@ join innings_scope sc using (match_id)
 left join balls b on b.match_id = sc.match_id and b.innings_no = sc.innings_no
 where (m.overs_reduced or m.dl_affected) and not m.is_excluded
 group by all
-order by m.match_date, sc.innings_no;
+order by m.match_date, m.match_id, sc.innings_no;
 
 -- Knockout sample sizes per player, for choosing the minimum-sample filter.
 -- An innings counts if the player faced at least one ball / bowled at least one ball.

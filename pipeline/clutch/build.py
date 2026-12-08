@@ -16,6 +16,7 @@ REPORT_VIEWS = {
     "rain_affected_innings.csv": "report_rain_affected_innings",
     "knockout_sample_sizes.csv": "report_knockout_sample_sizes",
     "edition_stages.csv": "report_edition_stages",
+    "venue_mapping.csv": "report_venue_mapping",
 }
 
 SUMMARY_SECTIONS = {
@@ -87,6 +88,7 @@ def write_reports(con: duckdb.DuckDBPyConnection, reports_dir: Path = config.REP
     log.info("Wrote reports/data_summary.md")
 
     log_editions(con)
+    log_venues(con)
     unclassified = con.execute("select count(*) from report_unclassified_matches").fetchone()[0]
     if unclassified:
         log.warning(
@@ -110,6 +112,24 @@ def log_editions(con: duckdb.DuckDBPyConnection) -> None:
     """).fetchall()
     for comp, season, text in rows:
         log.info("%s %s: %s", comp, season, text)
+
+
+def log_venues(con: duckdb.DuckDBPyConnection) -> None:
+    """Log the venue clean-up: every ground that Cricsheet names more than one way."""
+    raw, venues = con.execute(
+        "select count(*), count(distinct venue_id) from report_venue_mapping"
+    ).fetchone()
+    log.info(
+        "Venues: %d raw venue/city names -> %d venues (reports/venue_mapping.csv)", raw, venues
+    )
+    rows = con.execute("""
+        select venue, string_agg(raw_venue || coalesce(' [' || raw_city || ']', '')
+                                 || ' (' || rule || ', ' || matches || ')', '; ')
+        from report_venue_mapping
+        group by venue having count(*) > 1 order by venue
+    """).fetchall()
+    for venue, names in rows:
+        log.info("  %s <- %s", venue, names)
 
 
 def summarize(con: duckdb.DuckDBPyConnection) -> str:

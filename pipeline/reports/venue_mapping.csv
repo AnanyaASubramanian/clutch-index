@@ -1,0 +1,81 @@
+venue_id,venue,city,raw_venue,raw_city,rule,alias_note,matches,first_season,last_season,competitions
+adelaide-oval,Adelaide Oval,Adelaide,Adelaide Oval,Adelaide,exact,,6,2022,2022,T20WC
+al-amerat-cricket-ground-oman-cricket-ministry-turf-1,Al Amerat Cricket Ground Oman Cricket (Ministry Turf 1),Al Amarat,Al Amerat Cricket Ground Oman Cricket (Ministry Turf 1),Al Amarat,exact,,6,2021,2021,T20WC
+andhra-cricket-association-visakhapatnam-district-cricket-association-stadium,Andhra Cricket Association-Visakhapatnam District Cricket Association Stadium,Visakhapatnam,"Andhra Cricket Association-Visakhapatnam District Cricket Association Stadium, Visakhapatnam",Visakhapatnam,strip_suffix,,17,2012,2025,IPL
+arnos-vale-ground,Arnos Vale Ground,Kingstown,"Arnos Vale Ground, Kingstown",Kingstown,strip_suffix,,3,2024,2024,T20WC
+arun-jaitley-stadium,Arun Jaitley Stadium,Delhi,"Feroz Shah Kotla, Delhi",Delhi,seed_alias,Renamed in 2019,77,2008,2019,IPL T20WC
+arun-jaitley-stadium,Arun Jaitley Stadium,Delhi,Arun Jaitley Stadium,Delhi,exact,,35,2021,2026,IPL T20WC
+barabati-stadium,Barabati Stadium,Cuttack,"Barabati Stadium, Cuttack",Cuttack,strip_suffix,,7,2010,2014,IPL
+barsapara-cricket-stadium,Barsapara Cricket Stadium,Guwahati,"Barsapara Cricket Stadium, Guwahati",Guwahati,strip_suffix,,8,2023,2026,IPL
+bellerive-oval,Bellerive Oval,Hobart,"Bellerive Oval, Hobart",Hobart,strip_suffix,,9,2022,2022,T20WC
+bharat-ratna-shri-atal-bihari-vajpayee-ekana-cricket-stadium,Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium,Lucknow,"Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium, Lucknow",Lucknow,strip_suffix,,29,2023,2026,IPL
+brabourne-stadium,Brabourne Stadium,Mumbai,"Brabourne Stadium, Mumbai",Mumbai,strip_suffix,,27,2010,2022,IPL
+brian-lara-stadium,Brian Lara Stadium,Tarouba,"Brian Lara Stadium, Tarouba, Trinidad",Tarouba,strip_suffix,,3,2024,2024,T20WC
+brisbane-cricket-ground,Brisbane Cricket Ground,Brisbane,Brisbane Cricket Ground,Brisbane,exact,,3,2022,2022,T20WC
+buffalo-park,Buffalo Park,East London,"Buffalo Park, East London",East London,strip_suffix,,3,2009,2009,IPL
+central-broward-regional-park-stadium-turf-ground,Central Broward Regional Park Stadium Turf Ground,Lauderhill,"Central Broward Regional Park Stadium Turf Ground, Lauderhill",Lauderhill,strip_suffix,,1,2024,2024,T20WC
+darren-sammy-national-cricket-stadium,Darren Sammy National Cricket Stadium,Gros Islet,"Beausejour Stadium, Gros Islet, St Lucia",St Lucia,seed_alias,Renamed in 2016,9,2010,2010,T20WC
+darren-sammy-national-cricket-stadium,Darren Sammy National Cricket Stadium,Gros Islet,"Darren Sammy National Cricket Stadium, Gros Islet, St Lucia",Gros Islet,strip_suffix,,5,2024,2024,T20WC
+diamond-oval,Diamond Oval,Kimberley,"Diamond Oval, Kimberley",Kimberley,strip_suffix,,3,2009,2009,IPL
+dr-dy-patil-sports-academy,Dr DY Patil Sports Academy,Mumbai,"Dr DY Patil Sports Academy, Navi Mumbai",Mumbai,strip_suffix,,28,2008,2022,IPL
+dr-dy-patil-sports-academy,Dr DY Patil Sports Academy,Mumbai,"Dr DY Patil Sports Academy, Navi Mumbai",Navi Mumbai,strip_suffix,,9,2022,2022,IPL
+dubai-international-cricket-stadium,Dubai International Cricket Stadium,Dubai,Dubai International Cricket Stadium,,exact,,33,2014,2020,IPL
+dubai-international-cricket-stadium,Dubai International Cricket Stadium,Dubai,Dubai International Cricket Stadium,Dubai,exact,,43,2021,2025,ASIA_CUP IPL T20WC
+eden-gardens,Eden Gardens,Kolkata,"Eden Gardens, Kolkata",Kolkata,strip_suffix,,118,2008,2026,IPL T20WC
+gmhba-stadium,GMHBA Stadium,Geelong,"GMHBA Stadium, South Geelong, Victoria",Geelong,strip_suffix,,6,2022,2022,T20WC
+grand-prairie-stadium,Grand Prairie Stadium,Dallas,"Grand Prairie Stadium, Dallas",Dallas,strip_suffix,,4,2024,2024,T20WC
+green-park,Green Park,Kanpur,"Green Park, Kanpur",Kanpur,strip_suffix,,4,2016,2017,IPL
+himachal-pradesh-cricket-association-stadium,Himachal Pradesh Cricket Association Stadium,Dharamsala,"Himachal Pradesh Cricket Association Stadium, Dharamsala",Dharamsala,strip_suffix,,25,2010,2026,IPL T20WC
+holkar-cricket-stadium,Holkar Cricket Stadium,Indore,"Holkar Cricket Stadium, Indore",Indore,strip_suffix,,9,2011,2018,IPL
+jsca-international-stadium-complex,JSCA International Stadium Complex,Ranchi,"JSCA International Stadium Complex, Ranchi",Ranchi,strip_suffix,,7,2013,2015,IPL
+kensington-oval,Kensington Oval,Bridgetown,Kensington Oval,Barbados,exact,,10,2010,2010,T20WC
+kensington-oval,Kensington Oval,Bridgetown,Kensington Oval,Bridgetown,exact,,8,2024,2024,T20WC
+khan-shaheb-osman-ali-stadium,Khan Shaheb Osman Ali Stadium,Fatullah,"Khan Shaheb Osman Ali Stadium, Fatullah",Fatullah,strip_suffix,,2,2016,2016,ASIA_CUP
+kingsmead,Kingsmead,Durban,"Kingsmead, Durban",Durban,strip_suffix,,23,2007,2009,IPL T20WC
+lord-s,Lord's,London,Lord's,London,exact,,8,2009,2009,T20WC
+m-chinnaswamy-stadium,M Chinnaswamy Stadium,Bengaluru,"M Chinnaswamy Stadium, Bangalore",Bangalore,strip_suffix,,42,2008,2014,IPL
+m-chinnaswamy-stadium,M Chinnaswamy Stadium,Bengaluru,"M Chinnaswamy Stadium, Bengaluru",Bangalore,strip_suffix,,26,2015,2017,IPL T20WC
+m-chinnaswamy-stadium,M Chinnaswamy Stadium,Bengaluru,"M Chinnaswamy Stadium, Bengaluru",Bengaluru,strip_suffix,,39,2017,2026,IPL
+ma-chidambaram-stadium,MA Chidambaram Stadium,Chennai,MA Chidambaram Stadium,Chennai,exact,,103,2008,2026,IPL T20WC
+maharaja-yadavindra-singh-international-cricket-stadium,Maharaja Yadavindra Singh International Cricket Stadium,New Chandigarh,"Maharaja Yadavindra Singh International Cricket Stadium, New Chandigarh",Mohali,strip_suffix,,9,2024,2025,IPL
+maharaja-yadavindra-singh-international-cricket-stadium,Maharaja Yadavindra Singh International Cricket Stadium,New Chandigarh,"Maharaja Yadavindra Singh International Cricket Stadium, New Chandigarh",New Chandigarh,strip_suffix,,8,2025,2026,IPL
+maharashtra-cricket-association-stadium,Maharashtra Cricket Association Stadium,Pune,"Subrata Roy Sahara Stadium, Pune",Pune,seed_alias,"Same ground in Pune (Gahunje), named Subrata Roy Sahara Stadium in 2012-13",9,2012,2012,IPL
+maharashtra-cricket-association-stadium,Maharashtra Cricket Association Stadium,Pune,"Maharashtra Cricket Association Stadium, Pune",Pune,strip_suffix,,42,2013,2022,IPL
+mahinda-rajapaksa-international-cricket-stadium,Mahinda Rajapaksa International Cricket Stadium,Hambantota,"Mahinda Rajapaksa International Cricket Stadium, Sooriyawewa, Hambantota",Hambantota,strip_suffix,,3,2012,2012,T20WC
+mangaung-oval,Mangaung Oval,Bloemfontein,"Mangaung Oval, Bloemfontein",Bloemfontein,strip_suffix,,2,2009,2009,IPL
+melbourne-cricket-ground,Melbourne Cricket Ground,Melbourne,Melbourne Cricket Ground,Melbourne,exact,,4,2022,2022,T20WC
+narendra-modi-stadium,Narendra Modi Stadium,Ahmedabad,"Narendra Modi Stadium, Ahmedabad",Ahmedabad,strip_suffix,,51,2015,2026,IPL T20WC
+nassau-county-international-cricket-stadium,Nassau County International Cricket Stadium,New York,"Nassau County International Cricket Stadium, New York",New York,strip_suffix,,8,2024,2024,T20WC
+nehru-stadium,Nehru Stadium,Kochi,"Nehru Stadium, Kochi",Kochi,strip_suffix,,5,2011,2011,IPL
+newlands,Newlands,Cape Town,"Newlands, Cape Town",Cape Town,strip_suffix,,16,2007,2009,IPL T20WC
+pallekele-international-cricket-stadium,Pallekele International Cricket Stadium,Kandy,Pallekele International Cricket Stadium,,exact,,9,2012,2012,T20WC
+pallekele-international-cricket-stadium,Pallekele International Cricket Stadium,Kandy,Pallekele International Cricket Stadium,Kandy,exact,,6,2026,2026,T20WC
+perth-stadium,Perth Stadium,Perth,Perth Stadium,Perth,exact,,4,2022,2022,T20WC
+providence-stadium,Providence Stadium,Providence,"Providence Stadium, Guyana",Guyana,strip_suffix,,6,2010,2010,T20WC
+providence-stadium,Providence Stadium,Providence,"Providence Stadium, Guyana",Providence,strip_suffix,,4,2024,2024,T20WC
+punjab-cricket-association-is-bindra-stadium,Punjab Cricket Association IS Bindra Stadium,Chandigarh,"Punjab Cricket Association Stadium, Mohali, Chandigarh",Chandigarh,seed_alias,Renamed in 2015,31,2008,2014,IPL
+punjab-cricket-association-is-bindra-stadium,Punjab Cricket Association IS Bindra Stadium,Chandigarh,"Punjab Cricket Association IS Bindra Stadium, Mohali, Chandigarh",Chandigarh,strip_suffix,,33,2015,2023,IPL T20WC
+r-premadasa-stadium,R Premadasa Stadium,Colombo,"R Premadasa Stadium, Colombo",Colombo,strip_suffix,,20,2012,2026,T20WC
+rajiv-gandhi-international-stadium,Rajiv Gandhi International Stadium,Hyderabad,"Rajiv Gandhi International Stadium, Uppal",Hyderabad,strip_suffix,,90,2008,2026,IPL
+sardar-patel-stadium,Sardar Patel Stadium,Ahmedabad,"Sardar Patel Stadium, Motera, Ahmedabad",Ahmedabad,strip_suffix,,8,2010,2014,IPL
+saurashtra-cricket-association-stadium,Saurashtra Cricket Association Stadium,Rajkot,"Saurashtra Cricket Association Stadium, Rajkot",Rajkot,strip_suffix,,10,2016,2017,IPL
+sawai-mansingh-stadium,Sawai Mansingh Stadium,Jaipur,"Sawai Mansingh Stadium, Jaipur",Jaipur,strip_suffix,,68,2008,2026,IPL
+shaheed-veer-narayan-singh-international-stadium,Shaheed Veer Narayan Singh International Stadium,Raipur,"Shaheed Veer Narayan Singh International Stadium, Raipur",Raipur,strip_suffix,,8,2013,2026,IPL
+sharjah-cricket-stadium,Sharjah Cricket Stadium,Sharjah,Sharjah Cricket Stadium,,exact,,18,2014,2020,IPL
+sharjah-cricket-stadium,Sharjah Cricket Stadium,Sharjah,Sharjah Cricket Stadium,Sharjah,exact,,21,2021,2022,ASIA_CUP IPL T20WC
+sheikh-zayed-stadium,Sheikh Zayed Stadium,Abu Dhabi,"Sheikh Zayed Stadium, Abu Dhabi",Abu Dhabi,strip_suffix,,54,2014,2025,ASIA_CUP IPL T20WC
+shere-bangla-national-stadium,Shere Bangla National Stadium,Mirpur,"Shere Bangla National Stadium, Mirpur",Mirpur,strip_suffix,,24,2014,2016,ASIA_CUP T20WC
+shere-bangla-national-stadium,Shere Bangla National Stadium,Mirpur,"Shere Bangla National Stadium, Mirpur",Dhaka,strip_suffix,,1,2016,2016,ASIA_CUP
+sinhalese-sports-club-ground,Sinhalese Sports Club Ground,Colombo,Sinhalese Sports Club Ground,Colombo,exact,,5,2026,2026,T20WC
+sir-vivian-richards-stadium,Sir Vivian Richards Stadium,North Sound,"Sir Vivian Richards Stadium, North Sound, Antigua",North Sound,strip_suffix,,8,2024,2024,T20WC
+st-george-s-park,St George's Park,Port Elizabeth,"St George's Park, Port Elizabeth",Port Elizabeth,strip_suffix,,7,2009,2009,IPL
+supersport-park,SuperSport Park,Centurion,"SuperSport Park, Centurion",Centurion,strip_suffix,,12,2009,2009,IPL
+sydney-cricket-ground,Sydney Cricket Ground,Sydney,Sydney Cricket Ground,Sydney,exact,,7,2022,2022,T20WC
+sylhet-international-cricket-stadium,Sylhet International Cricket Stadium,,Sylhet International Cricket Stadium,,exact,,6,2014,2014,T20WC
+the-oval,The Oval,London,The Oval,London,exact,,9,2009,2009,T20WC
+trent-bridge,Trent Bridge,Nottingham,Trent Bridge,Nottingham,exact,,10,2009,2009,T20WC
+vidarbha-cricket-association-stadium,Vidarbha Cricket Association Stadium,Nagpur,"Vidarbha Cricket Association Stadium, Jamtha, Nagpur",Nagpur,strip_suffix,,8,2010,2016,IPL T20WC
+wanderers-stadium,Wanderers Stadium,Johannesburg,"Wanderers Stadium, Johannesburg",Johannesburg,strip_suffix,,17,2007,2009,IPL T20WC
+wankhede-stadium,Wankhede Stadium,Mumbai,"Wankhede Stadium, Mumbai",Mumbai,strip_suffix,,143,2008,2026,IPL T20WC
+zahur-ahmed-chowdhury-stadium,Zahur Ahmed Chowdhury Stadium,Chittagong,"Zahur Ahmed Chowdhury Stadium, Chittagong",Chattogram,strip_suffix,,1,2014,2014,T20WC
+zahur-ahmed-chowdhury-stadium,Zahur Ahmed Chowdhury Stadium,Chittagong,"Zahur Ahmed Chowdhury Stadium, Chittagong",Chittagong,strip_suffix,,12,2014,2014,T20WC

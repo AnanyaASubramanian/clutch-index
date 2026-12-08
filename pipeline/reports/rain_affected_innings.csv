@@ -20,9 +20,9 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 356011,2009-06-15,T20WC,Group stage,England v West Indies,D/L,1,first_innings_unaffected,120,,0,,123,123
 356011,2009-06-15,T20WC,Group stage,England v West Indies,D/L,2,revision_point_unknown,,,,,0,53
 412685,2010-05-03,T20WC,Group stage,West Indies v England,D/L,1,first_innings_unaffected,120,,0,,125,125
+412685,2010-05-03,T20WC,Group stage,West Indies v England,D/L,2,revision_point_unknown,,,,,0,41
 412686,2010-05-03,T20WC,Group stage,Sri Lanka v Zimbabwe,D/L,1,first_innings_unaffected,120,,0,,127,127
 412686,2010-05-03,T20WC,Group stage,Sri Lanka v Zimbabwe,D/L,2,revision_point_unknown,,,,,0,31
-412685,2010-05-03,T20WC,Group stage,West Indies v England,D/L,2,revision_point_unknown,,,,,0,41
 412684,2010-05-04,T20WC,Group stage,New Zealand v Zimbabwe,D/L,1,first_innings_unaffected,120,,0,,96,96
 412684,2010-05-04,T20WC,Group stage,New Zealand v Zimbabwe,D/L,2,revision_point_unknown,,,,,0,53
 501215,2011-04-18,IPL,League,Kochi Tuskers Kerala v Chennai Super Kings,D/L,1,revision_point_unknown,,,,,0,104
@@ -34,9 +34,9 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 548307,2012-04-05,IPL,League,Kolkata Knight Riders v Delhi Daredevils,,1,reduced_before_start,72,,0,,74,74
 548307,2012-04-05,IPL,League,Kolkata Knight Riders v Delhi Daredevils,,2,reduced_before_start,72,98,0,,68,68
 533278,2012-09-22,T20WC,Group stage,Sri Lanka v South Africa,,1,reduced_before_start,42,,0,,44,44
+533278,2012-09-22,T20WC,Group stage,Sri Lanka v South Africa,,2,reduced_before_start,42,79,0,,44,44
 533279,2012-09-22,T20WC,Group stage,Australia v West Indies,D/L,1,first_innings_unaffected,120,,0,,123,123
 533279,2012-09-22,T20WC,Group stage,Australia v West Indies,D/L,2,revision_point_unknown,,,,,0,58
-533278,2012-09-22,T20WC,Group stage,Sri Lanka v South Africa,,2,reduced_before_start,42,79,0,,44,44
 598068,2013-05-18,IPL,League,Royal Challengers Bangalore v Chennai Super Kings,,1,reduced_before_start,48,,0,,50,50
 598068,2013-05-18,IPL,League,Royal Challengers Bangalore v Chennai Super Kings,,2,reduced_before_start,48,107,0,,50,50
 682911,2014-03-19,T20WC,First round,Ireland v United Arab Emirates,D/L,1,first_innings_unaffected,120,,0,,124,124
@@ -62,9 +62,9 @@ match_id,match_date,competition,stage_label,fixture,outcome_method,innings_no,sc
 951323,2016-03-12,T20WC,First round,Hong Kong v Scotland,D/L,1,first_innings_unaffected,120,,0,,122,122
 951323,2016-03-12,T20WC,First round,Hong Kong v Scotland,D/L,2,revision_point_unknown,,,,,0,48
 951325,2016-03-13,T20WC,First round,Ireland v Netherlands,,1,reduced_before_start,36,,0,,37,37
+951325,2016-03-13,T20WC,First round,Ireland v Netherlands,,2,reduced_before_start,36,60,0,,38,38
 951327,2016-03-13,T20WC,First round,Bangladesh v Oman,D/L,1,first_innings_unaffected,120,,0,,123,123
 951327,2016-03-13,T20WC,First round,Bangladesh v Oman,D/L,2,revision_point_unknown,,,,,0,76
-951325,2016-03-13,T20WC,First round,Ireland v Netherlands,,2,reduced_before_start,36,60,0,,38,38
 951341,2016-03-19,T20WC,Super 10,India v Pakistan,,1,reduced_before_start,108,,0,,110,110
 951341,2016-03-19,T20WC,Super 10,India v Pakistan,,2,reduced_before_start,108,119,0,,102,102
 980943,2016-04-26,IPL,League,Sunrisers Hyderabad v Rising Pune Supergiants,D/L,1,first_innings_unaffected,120,,0,,123,123

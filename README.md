@@ -46,6 +46,7 @@ Commons Attribution License.
 | `dismissals` | wicket | Who was out, and whether the bowler gets the credit |
 | `innings`, `innings_scope` | innings | Totals, targets, and the length and target that applied |
 | `players`, `match_players` | player / match | Keyed by Cricsheet registry ID |
+| `venues`, `venue_map` | ground / raw name | One id per ground (`matches.venue_id`): city suffixes stripped, renamed grounds merged via `seeds/venue_aliases.csv`; every mapping in `reports/venue_mapping.csv` |
 
 ### Match stages
 

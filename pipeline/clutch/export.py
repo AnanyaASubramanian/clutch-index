@@ -562,6 +562,49 @@ def export_all(
     log.info("Wrote %d player files to %s", len(summaries), out_dir)
 
 
+PITCHES = ("flat", "balanced", "bowler_friendly")
+PITCH_LABELS = {"flat": "Flat", "balanced": "Balanced", "bowler_friendly": "Bowler-friendly"}
+
+
+def build_venues(con: duckdb.DuckDBPyConnection) -> dict:
+    """Every rated ground as it stands today, and the cutoffs behind the pitch labels."""
+    low, high = con.execute("select * from pitch_cutoffs").fetchone()
+    rows = con.execute("""
+        select venue_id, venue, short_name, city, pitch, competitions, first_season,
+               last_season, matches, rated_matches, venue_factor, era_adjusted_par,
+               venue_wicket_factor, avg_inn1_runs, era_adjusted_avg_inn1
+        from venue_ratings
+        order by era_adjusted_par desc, venue
+    """).df()
+    key_of_code = {c.code: c.key for c in competitions().values()}
+    return {
+        "labels": PITCH_LABELS,
+        "cutoffs": {"bowler_friendly_below": clean(low, 4), "flat_above": clean(high, 4)},
+        "reference_par": 160,
+        "window": 40,
+        "shrinkage_matches": 15,
+        "venues": [
+            {
+                "key": r.venue_id,
+                "name": r.venue,
+                "short_name": r.short_name,
+                "city": None if pd.isna(r.city) else r.city,
+                "pitch": r.pitch,
+                "competitions": [key_of_code[c] for c in r.competitions.split()],
+                "seasons": [int(r.first_season), int(r.last_season)],
+                "matches": int(r.matches),
+                "rated_matches": int(r.rated_matches),
+                "vs_average": clean(r.venue_factor - 1, 4),
+                "era_adjusted_par": clean(r.era_adjusted_par, 1),
+                "wickets_vs_average": clean(r.venue_wicket_factor - 1, 4),
+                "avg_first_innings": clean(r.avg_inn1_runs, 1),
+                "era_adjusted_avg_first_innings": clean(r.era_adjusted_avg_inn1, 1),
+            }
+            for r in rows.itertuples()
+        ],
+    }
+
+
 CELL_FIELDS = [
     "innings", "balls", "wpa", "wpa_sq", "runs", "balls_faced", "dismissals",
     "hl_balls", "hl_balls_faced", "hl_runs", "ll_balls_faced", "ll_runs",
@@ -571,17 +614,23 @@ CELL_FIELDS = [
 def build_cells(con: duckdb.DuckDBPyConnection, ids: list[str]) -> dict:
     """Columnar per-season totals for the site's index engine (site/js/engine.js).
 
-    rows: [player, role, competition, season, team, bucket, *CELL_FIELDS], where player,
-    competition and team index into the lists alongside. Players without a knockout
-    innings appear too: they shape the league baseline and the spread of talent.
+    rows: [player, role, competition, season, team, bucket, venue, pitch, *CELL_FIELDS],
+    where player, competition, team, venue and pitch index into the lists alongside.
+    Players without a knockout innings appear too: they shape the league baseline and the
+    spread of talent.
     Card-only fields are zeroed for them, which the engine never reads.
     """
     cells = con.execute(
-        "select * from player_cells order by season, competition, player_id, role, team, bucket"
+        "select * from player_cells"
+        " order by season, competition, player_id, role, team, bucket, venue_id, pitch"
     ).df()
     match_cells = con.execute(
-        "select * from player_match_cells order by season, competition, player_id, team, bucket"
+        "select * from player_match_cells"
+        " order by season, competition, player_id, team, bucket, venue_id, pitch"
     ).df()
+    venues = sorted(set(cells.venue_id) | set(match_cells.venue_id))
+    v_idx = {v: i for i, v in enumerate(venues)}
+    s_idx = {p: i for i, p in enumerate(PITCHES)}
     players = sorted(set(cells.player_id))
     teams = sorted(set(cells.team) | set(match_cells.team))
     comps = [c.key for c in competitions().values()]
@@ -601,11 +650,11 @@ def build_cells(con: duckdb.DuckDBPyConnection, ids: list[str]) -> dict:
         ]
         rows.append(
             [p_idx[r.player_id], r.role, c_idx[r.competition], int(r.season),
-             t_idx[r.team], r.bucket, *values]
+             t_idx[r.team], r.bucket, v_idx[r.venue_id], s_idx[r.pitch], *values]
         )  # fmt: skip
     matches = [
         [p_idx[r.player_id], c_idx[r.competition], int(r.season), t_idx[r.team], r.bucket,
-         int(r.matches)]
+         v_idx[r.venue_id], s_idx[r.pitch], int(r.matches)]
         for r in match_cells.itertuples(index=False)
         if r.player_id in known
     ]  # fmt: skip
@@ -613,9 +662,30 @@ def build_cells(con: duckdb.DuckDBPyConnection, ids: list[str]) -> dict:
         "players": players,
         "competitions": comps,
         "teams": teams,
-        "fields": ["player", "role", "competition", "season", "team", "bucket", *CELL_FIELDS],
+        "venues": venues,
+        "pitches": list(PITCHES),
+        "fields": [
+            "player",
+            "role",
+            "competition",
+            "season",
+            "team",
+            "bucket",
+            "venue",
+            "pitch",
+            *CELL_FIELDS,
+        ],  # fmt: skip
         "rows": rows,
-        "match_fields": ["player", "competition", "season", "team", "bucket", "matches"],
+        "match_fields": [
+            "player",
+            "competition",
+            "season",
+            "team",
+            "bucket",
+            "venue",
+            "pitch",
+            "matches",
+        ],  # fmt: skip
         "matches": matches,
     }
 
@@ -692,6 +762,7 @@ def build_meta(con: duckdb.DuckDBPyConnection, index: IndexResult, extra: dict) 
         "splits": SPLIT_LABELS,
         "knockout_splits": list(KNOCKOUT_SPLITS),
         "quadrants": QUADRANT_LABELS,
+        "pitch": build_venues(con),
         "index": {
             "center": INDEX_CENTER,
             "scale": INDEX_SCALE,

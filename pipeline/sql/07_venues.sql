@@ -14,7 +14,8 @@
 -- rating reads only a venue's last 40 matches, so the old ground's games have aged out.
 --
 --   venue_map   raw (venue, city) -> venue_id, and the rule that mapped it
---   venues      one row per venue: display name, city, matches, competitions, seasons
+--   venues      one row per venue: display name, short name, city, matches, competitions
+--               (short names for long ones from seeds/venue_names.csv)
 --   matches.venue_id
 -- Variables: seeds_dir
 
@@ -24,6 +25,14 @@ from read_csv(
     getvariable('seeds_dir') || '/venue_aliases.csv',
     header = true,
     columns = {'name': 'VARCHAR', 'venue': 'VARCHAR', 'note': 'VARCHAR'}
+);
+
+create or replace table venue_names as
+select *
+from read_csv(
+    getvariable('seeds_dir') || '/venue_names.csv',
+    header = true,
+    columns = {'venue_id': 'VARCHAR', 'short_name': 'VARCHAR'}
 );
 
 create or replace table venue_map as
@@ -96,6 +105,7 @@ comps as (
 select
     v.venue_id,
     any_value(v.venue)          as venue,
+    coalesce(any_value(n.short_name), any_value(v.venue)) as short_name,
     any_value(c.city)           as city,
     sum(v.matches)::int         as matches,
     min(v.first_season)         as first_season,
@@ -104,6 +114,7 @@ select
     any_value(k.competitions)   as competitions
 from venue_map v
 left join city c using (venue_id)
+left join venue_names n using (venue_id)
 join comps k using (venue_id)
 group by v.venue_id;
 

@@ -19,9 +19,11 @@ export function roundHalfEven(x) {
   return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
 }
 
-const zero = () => Object.fromEntries(SUMS.map((f) => [f, 0]));
+// Derived while summing: balls on flat pitches (the quadrant tooltip's share).
+const TOTALS = [...SUMS, "flat_balls"];
+const zero = () => Object.fromEntries(TOTALS.map((f) => [f, 0]));
 function add(into, from) {
-  for (const f of SUMS) into[f] += from[f];
+  for (const f of TOTALS) into[f] += from[f];
   return into;
 }
 const sumBuckets = (buckets, split) => BUCKETS[split].reduce((acc, b) => (buckets[b] ? add(acc, buckets[b]) : acc), zero());
@@ -113,16 +115,21 @@ export function createEngine(cells, meta) {
   const pools = Object.fromEntries(meta.pools.map((p) => [p.key, p]));
   const minHl = meta.index.min_high_leverage_balls;
   const seasons = [...new Set(cells.rows.map((r) => r[col.season]))].sort((a, b) => a - b);
+  const flat = cells.pitches.indexOf("flat");
   const cache = new Map();
 
-  const inView = (f, compIdx, season) => f.comps.includes(cells.competitions[compIdx])
-    && season >= f.from && season <= f.to;
+  // f.venues: venue keys ([] or missing = every ground); f.pitches: pitch labels (missing =
+  // all three). withPitch = false ignores the pitch filter (the card's flat vs tough tile).
+  const inView = (f, row, c, withPitch = true) => f.comps.includes(cells.competitions[row[c.competition]])
+    && row[c.season] >= f.from && row[c.season] <= f.to
+    && (!f.venues?.length || f.venues.includes(cells.venues[row[c.venue]]))
+    && (!withPitch || !f.pitches || f.pitches.includes(cells.pitches[row[c.pitch]]));
 
   /** Per pool and role: player id -> { L, P, E, O } bucket totals for the view. */
   function totals(f) {
     const out = {};
     for (const r of cells.rows) {
-      if (!inView(f, r[col.competition], r[col.season])) continue;
+      if (!inView(f, r, col)) continue;
       const pool = poolOf[cells.competitions[r[col.competition]]];
       const byPlayer = ((out[pool] ??= {})[r[col.role]] ??= new Map());
       const id = cells.players[r[col.player]];
@@ -130,6 +137,7 @@ export function createEngine(cells, meta) {
       const buckets = byPlayer.get(id);
       const t = (buckets[r[col.bucket]] ??= zero());
       for (const field of SUMS) t[field] += r[col[field]];
+      if (r[col.pitch] === flat) t.flat_balls += r[col.balls];
     }
     return out;
   }
@@ -140,7 +148,7 @@ export function createEngine(cells, meta) {
    * f: { comps: [competition keys], from, to, split }.
    */
   function compute(f) {
-    const key = JSON.stringify([f.comps, f.from, f.to, f.split]);
+    const key = JSON.stringify([f.comps, f.from, f.to, f.split, f.venues ?? [], f.pitches ?? null]);
     if (cache.has(key)) return cache.get(key);
     const result = {};
     for (const [pool, roles] of Object.entries(totals(f))) {
@@ -176,9 +184,11 @@ export function createEngine(cells, meta) {
             adjPerBall: r.adj.adjPerBall,
             leagueAdjPerBall: r.leagueAdj?.adjPerBall ?? 0,
             leagueBalls: r.league.balls,
+            flatBalls: r.ko.flat_balls,
             stats: {
               innings: r.ko.innings,
               balls: r.ko.balls,
+              flat_share: r.ko.balls ? r.ko.flat_balls / r.ko.balls : null,
               runs: r.ko.runs,
               dismissals: r.ko.dismissals,
               wpa: r.ko.wpa,
@@ -213,7 +223,7 @@ export function createEngine(cells, meta) {
   function matches(f) {
     const out = {};
     for (const r of cells.matches) {
-      if (!inView(f, r[mcol.competition], r[mcol.season])) continue;
+      if (!inView(f, r, mcol)) continue;
       const pool = poolOf[cells.competitions[r[mcol.competition]]];
       const byPlayer = (out[pool] ??= new Map());
       const id = cells.players[r[mcol.player]];
@@ -228,7 +238,7 @@ export function createEngine(cells, meta) {
   function teams(f) {
     const out = new Map();
     for (const r of cells.matches) {
-      if (!inView(f, r[mcol.competition], r[mcol.season])) continue;
+      if (!inView(f, r, mcol)) continue;
       const id = cells.players[r[mcol.player]];
       if (!out.has(id)) out.set(id, new Set());
       out.get(id).add(cells.teams[r[mcol.team]]);
@@ -240,10 +250,39 @@ export function createEngine(cells, meta) {
   function teamList(f) {
     const set = new Set();
     for (const r of cells.matches) {
-      if (inView(f, r[mcol.competition], r[mcol.season])) set.add(cells.teams[r[mcol.team]]);
+      if (inView(f, r, mcol)) set.add(cells.teams[r[mcol.team]]);
     }
     return [...set].sort((a, b) => a.localeCompare(b));
   }
 
-  return { compute, matches, teams, teamList, seasons, matchBuckets: BUCKETS };
+  /**
+   * WPA on each kind of pitch, ignoring the pitch filter: per pool, player id ->
+   * { bat, bowl, matches } -> { flat, balanced, bowler_friendly } -> { innings, balls, wpa,
+   * wpa_sq } (matches: { matches }). Every stage, for the Clutch Card's pitch tile.
+   */
+  function pitchSplit(f) {
+    const key = JSON.stringify(["pitch", f.comps, f.from, f.to, f.venues ?? []]);
+    if (cache.has(key)) return cache.get(key);
+    const out = {};
+    const slot = (pool, id, kind, pitch) => {
+      const byPlayer = (out[pool] ??= new Map());
+      if (!byPlayer.has(id)) byPlayer.set(id, { bat: {}, bowl: {}, matches: {} });
+      return (byPlayer.get(id)[kind][pitch] ??= { innings: 0, balls: 0, wpa: 0, wpa_sq: 0, matches: 0 });
+    };
+    for (const r of cells.rows) {
+      if (!inView(f, r, col, false)) continue;
+      const t = slot(poolOf[cells.competitions[r[col.competition]]], cells.players[r[col.player]], r[col.role],
+        cells.pitches[r[col.pitch]]);
+      for (const field of ["innings", "balls", "wpa", "wpa_sq"]) t[field] += r[col[field]];
+    }
+    for (const r of cells.matches) {
+      if (!inView(f, r, mcol, false)) continue;
+      slot(poolOf[cells.competitions[r[mcol.competition]]], cells.players[r[mcol.player]], "matches",
+        cells.pitches[r[mcol.pitch]]).matches += r[mcol.matches];
+    }
+    cache.set(key, out);
+    return out;
+  }
+
+  return { compute, matches, teams, teamList, pitchSplit, venues: cells.venues, seasons, matchBuckets: BUCKETS };
 }

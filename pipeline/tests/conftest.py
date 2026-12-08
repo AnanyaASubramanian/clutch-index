@@ -36,6 +36,7 @@ def build_db(tmp_path: Path) -> Builder:
             "pools.csv",
             "match_stage_overrides.csv",
             "venue_aliases.csv",
+            "venue_names.csv",
         ):
             shutil.copy(config.SEEDS_DIR / seed, seeds / seed)
         rows = ["match_id,innings_no,revised_at_legal_ball,note"]

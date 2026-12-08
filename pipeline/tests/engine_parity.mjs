@@ -14,6 +14,13 @@ const [from, to] = [engine.seasons[0], engine.seasons.at(-1)];
 const problems = [];
 let compared = 0;
 const close = (a, b, tol = 1e-6) => (a == null && b == null) || Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
+// Two players whose indexes differ by less than the cells' rounding can be ranked either
+// way: cells.json rounds each cell's WPA to 6 decimals, which moves an index by up to about
+// 1e-5 points. Their percentiles may then swap.
+const nearTie = (map, id) => {
+  const mine = map.get(id).index;
+  return [...map].some(([other, r]) => other !== id && Math.abs(r.index - mine) < 1e-3);
+};
 for (const split of meta.knockout_splits) {
   const view = engine.compute({ comps, from, to, split });
   for (const p of players) {
@@ -29,7 +36,9 @@ for (const split of meta.knockout_splits) {
         if (!got) { problems.push([p.name, pool, role, split, "missing"]); continue; }
         const g = got.stats;
         for (const k of ["innings", "balls", "runs", "dismissals", "clutch_index", "percentile", "quadrant"]) {
-          if (g[k] !== want[k]) problems.push([p.name, pool, role, split, k, g[k], want[k]]);
+          if (g[k] === want[k]) continue;
+          if (k === "percentile" && Math.abs(g[k] - want[k]) <= 2 && nearTie(view[pool][role], p.id)) continue;
+          problems.push([p.name, pool, role, split, k, g[k], want[k]]);
         }
         for (const k of ["wpa", "wpa_per_innings", "adj_wpa_per_innings", "league_adj_wpa_per_innings"]) {
           if (!close(g[k], want[k], 2e-4)) problems.push([p.name, pool, role, split, k, g[k], want[k]]);

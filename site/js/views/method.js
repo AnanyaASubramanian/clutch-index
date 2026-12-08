@@ -17,7 +17,26 @@ function robustnessTable(views) {
 
 const pts = (x) => `${(x * 100).toFixed(1)} points`;
 
-export function methodView(app, meta) {
+function moversTable(movers, byId) {
+  const name = (m) => {
+    const player = byId.get(m.player_id);
+    return player ? `<a href="#/player/${esc(player.slug)}?role=${m.role}&comp=${m.pool}">${esc(m.name)}</a>` : esc(m.name);
+  };
+  return `<div class="table-wrap" tabindex="0" aria-label="Biggest movers after the venue adjustment"><table>
+    <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" class="r">Knockout innings</th>
+      <th scope="col" class="r">Index without → with venue</th><th scope="col" class="r">Knockout balls on flat / bowler-friendly pitches</th></tr></thead>
+    <tbody>${movers.map((m) => `<tr><td>${name(m)} <span class="role">${m.pool === "ipl" ? "IPL" : "INTL"}</span></td>
+      <td>${m.role === "bat" ? "Batter" : "Bowler"}</td><td class="r">${m.innings}</td>
+      <td class="r">${m.index_without_venue.toFixed(1)} → ${m.index.toFixed(1)}
+        (${m.index > m.index_without_venue ? "+" : "−"}${Math.abs(m.index - m.index_without_venue).toFixed(1)})</td>
+      <td class="r">${Math.round(m.share_flat * 100)}% / ${Math.round(m.share_bowler_friendly * 100)}%</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+const corr = (c) => `${c > 0 ? "+" : c < 0 ? "−" : ""}${Math.abs(c).toFixed(2)}`;
+const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1)}%`;
+
+export function methodView(app, meta, byId = new Map()) {
   const { ipl, t20wc: wc, asiacup: asia } = meta.coverage;
   const intl = meta.pools.find((pool) => pool.key === "intl");
   const others = meta.competitions.filter((c) => c.key !== "ipl");
@@ -45,8 +64,10 @@ export function methodView(app, meta) {
       <p>Before and after every ball, a model estimates each side’s chance of winning from the match situation alone:
         runs needed, balls left and wickets in hand in a chase; in the first innings, a forecast of the final
         total, run through the chase model to ask how often that total gets chased down.</p>
-      <p>The model doesn’t know the teams, the venue or the players. That’s deliberate: a player gets credit for
-        what they did compared with an average side in the same spot. Scoring has risen from about 160 to about 195
+      <p>The model doesn’t know the teams or the players. That’s deliberate: a player gets credit for
+        what they did compared with an average side in the same spot. It does know the ground’s par (see
+        <a href="#/method?s=pitches">Pitches and venues</a>), so the same spot on a flat pitch and on a slow one
+        aren’t treated alike. Scoring has risen from about 160 to about 195
         an innings since the early 2010s, so runs are rescaled to a common scale, like adjusting prices for inflation.</p>
       <p class="stat-note">Model: ${esc(meta.model.chase_model)}; trained on ${fmt(meta.model.balls)} balls from
         ${fmt(meta.model.matches)} IPL matches and checked on seasons it never saw.</p>
@@ -119,7 +140,7 @@ export function methodView(app, meta) {
         ${meta.pools.map((pool) => `${pool.min_innings}+ ${esc(pool.label)}`).join(" or ")} knockout innings, so a
         player’s index doesn’t change when you move the slider. International tournaments have only a few knockouts
         each.</p>
-      <p><strong>Filters.</strong> Pick competitions and seasons in the Filters panel and the index is recomputed
+      <p><strong>Filters.</strong> Pick competitions, seasons, pitches or grounds in the Filters panel and the index is recomputed
         from the matches you picked, in your browser, with the same steps: each pool compared within itself, the
         blending and the scale measured afresh. With every competition and season picked it gives exactly the
         published numbers. The estimated range needs thousands of replays, so it is shown only for the full
@@ -138,6 +159,42 @@ export function methodView(app, meta) {
         <li><span class="qtag" style="--qc:var(--q-flat_track_bully)">${esc(meta.quadrants.flat_track_bully)}</span>: above average in league games, below it in knockouts.</li>
         <li><span class="qtag" style="--qc:var(--q-quiet_in_big_games)">${esc(meta.quadrants.quiet_in_big_games)}</span>: below average in both.</li>
       </ul>`],
+    ["pitches", "Pitches and venues", `
+      <p>Cricsheet names the same ground several ways (with and without its city, under old names), so every
+        match is first mapped to one ground: ${meta.pitch.venues.length} of them have rated matches. See them ranked on
+        <a href="#/venues">Venues</a>.</p>
+      <p><strong>Par score.</strong> The first-innings total to expect at a ground. It comes from how freely runs
+        came there: the run rate over both innings of its last ${meta.pitch.window} matches, each compared with
+        the scoring level of its own era and competition, so the Impact Player seasons and international games
+        sit on the same scale. Only matches played <em>before</em> the day count. A ground with few matches is
+        pulled toward average: with ${meta.pitch.shrinkage_matches} matches its own record and the average count
+        equally. Both innings are used because a single first-innings total swings by about 33 runs from match to
+        match, against about 5 between grounds; the run rate over both innings predicts the next first-innings
+        total better.</p>
+      <p><strong>Labels.</strong> Every match is labelled by its ground’s par going in: the top third of matches
+        <span class="qtag" style="--qc:var(--pitch-flat)">${esc(meta.pitch.labels.flat)}</span> (more than
+        ${signed(meta.pitch.cutoffs.flat_above - 1)} against an average ground), the bottom third
+        <span class="qtag" style="--qc:var(--pitch-bowler_friendly)">${esc(meta.pitch.labels.bowler_friendly)}</span>
+        (below ${signed(meta.pitch.cutoffs.bowler_friendly_below - 1)}), the rest
+        <span class="qtag" style="--qc:var(--pitch-balanced)">${esc(meta.pitch.labels.balanced)}</span>. Grounds differ
+        less than their reputations: once the era is taken out, the extremes are about 6% from average. A ground’s
+        label can change over the years as its recent matches change.</p>
+      <p><strong>In the model.</strong> The par is one more input to both win-probability models: a chase at a flat
+        ground needs a little more, and a first innings there is expected to go a little further. So a run on a
+        slow pitch counts for slightly more WPA than the same run on a flat one. It made no measurable difference to
+        how accurate the probabilities are; what it changes is who gets credit.</p>
+      <p><strong>How it changed the rankings.</strong> Clutch Indexes moved by
+        ${meta.venue_effect.median_abs_change} points on the median player, ${meta.venue_effect.max_abs_change} at
+        most, and ${meta.venue_effect.quadrant_changes} of ${meta.venue_effect.players} player ratings changed quadrant
+        (all near a boundary). The direction follows the pitches: the larger the share of a batter’s knockout balls
+        on flat pitches, the more they slipped (correlation ${corr(meta.venue_effect.flat_share_vs_change_correlation.bat)});
+        bowlers moved the other way (${corr(meta.venue_effect.flat_share_vs_change_correlation.bowl)}). Most of the
+        biggest movers rose: batters whose knockouts came mostly on bowler-friendly pitches, where their runs now
+        count for more, and bowlers whose came on flat ones:</p>
+      ${moversTable(meta.venue_effect.movers, byId)}
+      <p><strong>On the dashboard.</strong> Filter by pitch or by ground, and the index is recomputed from those
+        matches only. Each Clutch Card shows WPA per innings on flat and on bowler-friendly pitches, across every
+        stage, and adds a line when the gap is too large to be luck.</p>`],
     ["robustness", "How much to trust it", `
       <p>${esc(meta.robustness.summary)}</p>
       ${robustnessTable(meta.robustness.views)}
@@ -153,8 +210,10 @@ export function methodView(app, meta) {
       <ul class="method-list">
         <li>Fielding and captaincy aren’t modelled: a dropped catch or a brilliant run-out lands on the bowler.</li>
         <li>The non-striker gets nothing, even when their running made the run possible.</li>
-        <li>Team and venue strength: the model compares every player with an average side, including in World Cup
+        <li>Team strength: the model compares every player with an average side, including in World Cup
           group games between a Test nation and an Associate.</li>
+        <li>Conditions on the day: dew, a damp pitch or a short boundary aren’t known before the match, so only the
+          ground’s usual par goes in.</li>
         <li>Only men’s T20 cricket: the IPL, the T20 World Cup and the T20 Asia Cup.</li>
       </ul>`],
   ];

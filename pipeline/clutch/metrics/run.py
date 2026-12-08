@@ -260,6 +260,7 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
         tables.append(table.assign(pool=pool))
         params[pool] = index.params
         splits.append(ps)
+    names_all = dict(con.execute("select player_id, player_name from players").fetchall())
     combined = IndexResult(pd.concat(tables, ignore_index=True), params)
     disagreement = model_disagreement(con)
     write_reports(combined.table, cmp, disagreement, names)
@@ -275,7 +276,10 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
     extra = {
         "model": card,
         "robustness": method_page_summary(cmp, disagreement),
-        "venue_effect": venue_effect.summary(venue),
+        "venue_effect": {
+            **venue_effect.summary(venue),
+            "movers": venue_effect.movers(venue, names_all),
+        },
     }
     export.export_all(con, combined, pd.concat(splits, ignore_index=True), extra, out_dir)
     con.close()

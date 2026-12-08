@@ -32,6 +32,9 @@
   --q-rise_to_the_occasion: var(--sky);
   --q-flat_track_bully: var(--peach);
   --q-quiet_in_big_games: var(--slate);
+  --pitch-flat: var(--peach);
+  --pitch-balanced: var(--slate);
+  --pitch-bowler_friendly: var(--sky);
 
   --radius: 16px;
   --display: "Space Grotesk", Inter, system-ui, sans-serif;
@@ -277,6 +280,10 @@ main:focus { outline: none; }
 .tile .k { color: var(--muted); font-size: 12px; }
 .tile .v { font: 700 20px var(--display); }
 .tile .v.na { color: var(--muted); font-weight: 500; font-size: 15px; }
+.pitch-tile { grid-column: 1 / -1; }
+.split-v { display: flex; align-items: baseline; gap: 8px; }
+.split-v .vs { color: var(--muted); font: 500 12px var(--sans); }
+.pitch-note { color: var(--accent); margin-top: -4px; }
 .card-note { margin: 0; color: var(--text-body); font-size: 14px; line-height: 1.5; border-top: 1px solid var(--border); padding-top: 14px; }
 .card-note + .card-note { border-top: 0; padding-top: 0; margin-top: -8px; color: var(--muted); font-size: 13px; }
 .button {
@@ -544,3 +551,18 @@ td.na { color: var(--muted); }
   .filter-grid { grid-template-columns: 1fr; }
   .team-list { max-height: 220px; }
 }
+
+/* Venues */
+.venues-panel .panel-head { flex-wrap: wrap; gap: 12px; }
+.venues-panel .legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 4px 0 12px; font-size: 13px; color: var(--muted); }
+.venues-panel .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.venues-panel .legend .note { margin-left: auto; }
+.pitch-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-body); white-space: nowrap; }
+.pitch-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--qc); }
+.bar-col { min-width: 180px; }
+td.bar-col { display: flex; align-items: center; gap: 8px; }
+.par-bar { position: relative; flex: 1; height: 10px; }
+.par-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.par-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.bar-value { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-body); font-size: 13px; }
+.venue-list { max-height: 180px; }

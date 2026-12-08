@@ -75,3 +75,10 @@ win-probability scope.
 
 Each row should be checked against a match report (ESPNcricinfo or similar), and
 `note` should say what happened.
+
+## `venue_names.csv`
+
+Short display names for grounds whose full names are long (`Bharat Ratna Shri Atal Bihari
+Vajpayee Ekana Cricket Stadium` → `Ekana Stadium`). `venue_id` is the ground's id in the
+`venues` table; `short_name` is what the site shows. Grounds without a row keep their full
+name.

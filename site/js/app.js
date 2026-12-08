@@ -1,4 +1,5 @@
-import { clutchCard } from "./card.js";
+import { clutchCard, pitchEntry } from "./card.js";
+import { defaults } from "./filters.js";
 import { playerCombobox } from "./combobox.js";
 import { loadCore, loadMoments, loadMyths } from "./data.js";
 import { hideTooltip } from "./tooltip.js";
@@ -8,6 +9,7 @@ import { methodView } from "./views/method.js";
 import { momentsView } from "./views/moments.js";
 import { mythsView } from "./views/myths.js";
 import { playersView } from "./views/players.js";
+import { venuesView } from "./views/venues.js";
 
 const app = document.querySelector("#app");
 const input = document.querySelector("#search");
@@ -28,7 +30,8 @@ function route() {
 }
 
 const TITLES = {
-  dashboard: "Dashboard", players: "Player Cards", moments: "Big Moments", myths: "Myth Busters", method: "Method",
+  dashboard: "Dashboard", players: "Player Cards", moments: "Big Moments", myths: "Myth Busters", venues: "Venues",
+  method: "Method",
 };
 
 function empty(title, description) {
@@ -53,7 +56,8 @@ function playerPage(player, state) {
   }
   const pools = Object.fromEntries(POOLS.map((p) => [p, statsFor(player, role, split, p)]).filter(([, v]) => v));
   const entry = { player, stats, competition, quadrant: stats.quadrant, pools,
-    league: statsFor(player, role, "league", competition), all: statsFor(player, role, "all", competition) };
+    league: statsFor(player, role, "league", competition), all: statsFor(player, role, "all", competition),
+    pitch: pitchEntry(core.engine, defaults(core.meta, core.engine.seasons), competition, role, player.id) };
   app.innerHTML = `<div class="player-preview">${switcher}${clutchCard(entry, { role, split }, core.meta)}</div>`;
 }
 
@@ -75,8 +79,10 @@ function render() {
     cleanup = momentsView(app, core, moments, state.params);
   } else if (page === "myths") {
     cleanup = mythsView(app, myths);
+  } else if (page === "venues") {
+    cleanup = venuesView(app, core);
   } else if (page === "method") {
-    cleanup = methodView(app, core.meta);
+    cleanup = methodView(app, core.meta, core.byId);
   } else if (page === "players") {
     cleanup = playersView(app, core);
   } else if (page === "player") {

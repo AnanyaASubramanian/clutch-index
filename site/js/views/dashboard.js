@@ -1,9 +1,10 @@
 import { chartTable, quadrant, swingChart, swingSeries } from "../charts.js";
-import { clutchCard } from "../card.js";
+import { clutchCard, pitchEntry } from "../card.js";
 import { playerCombobox } from "../combobox.js";
 import { percentRank, roundHalfEven } from "../engine.js";
 import {
-  activeCount, defaults, filtersHash, fullPool, MIN_HL_MAX, MIN_INNINGS_MAX, parseFilters, presetOf, presets, QUADRANTS,
+  activeCount, defaults, filtersHash, fullPool, MIN_HL_MAX, MIN_INNINGS_MAX, parseFilters, PITCHES, presetOf, presets,
+  QUADRANTS,
 } from "../filters.js";
 import {
   COMP_LABEL, COMP_POOL, COMPETITIONS, esc, oversText, pct, POOL_LABEL, POOL_MIN, POOL_SHORT, POOLS, prob, ROLE,
@@ -22,6 +23,8 @@ const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) /
 const centreOf = (list) => (list.length ? { x: mean(list, "x"), y: mean(list, "y") } : null);
 const poolsOf = (f) => POOLS.filter((pool) => f.comps.some((c) => COMP_POOL[c] === pool));
 const sum = (values) => values.reduce((a, b) => a + b, 0);
+// The part of the filters that changes which balls count (the engine recomputes for it).
+const scope = (f) => ({ comps: f.comps, from: f.from, to: f.to, split: f.split, venues: f.venues, pitches: f.pitches });
 
 /** Quadrants on the chart split at the average of the players shown, not at zero. */
 function quadrantAt(point, centre) {
@@ -36,7 +39,7 @@ function quadrantAt(point, centre) {
  */
 function candidates(core, f) {
   const { engine, byId, meta } = core;
-  const view = engine.compute({ comps: f.comps, from: f.from, to: f.to, split: f.split });
+  const view = engine.compute(scope(f));
   const seasons = engine.seasons;
   const out = [];
   for (const pool of poolsOf(f)) {
@@ -52,12 +55,12 @@ function candidates(core, f) {
         if (!player) continue;
         const range = full ? player.stats[pool]?.[f.role]?.[f.split]?.clutch_index_range : null;
         out.push({ ...entry(player, { ...r.stats, clutch_index_range: range ?? [null, null] }),
-          hl: r.all.high_leverage_balls, card: { league: r.league, all: r.all } });
+          hl: r.all.high_leverage_balls, flatShare: r.stats.flat_share, card: { league: r.league, all: r.all } });
       }
       continue;
     }
     // All-rounders: batting and bowling WPA added together, per knockout match.
-    const games = engine.matches({ comps: f.comps, from: f.from, to: f.to })[pool] ?? new Map();
+    const games = engine.matches(scope(f))[pool] ?? new Map();
     const rows = [];
     for (const [id, bat] of roles.bat ?? []) {
       const bowl = roles.bowl?.get(id);
@@ -92,6 +95,7 @@ function candidates(core, f) {
           : (r.league > 0 ? "flat_track_bully" : "quiet_in_big_games"),
       };
       out.push({ ...entry(r.player, stats), index, hl: r.bat.all.high_leverage_balls + r.bowl.all.high_leverage_balls,
+        flatShare: (r.bat.flatBalls + r.bowl.flatBalls) / (r.bat.balls + r.bowl.balls),
         card: { league: r.leagueRaw == null ? null : { wpa_per_innings: r.leagueRaw }, bat: r.bat.all, bowl: r.bowl.all } });
     }
   }
@@ -147,6 +151,19 @@ function focusFor(core, player, f) {
   let view = { ...f };
   const mine = (ff) => candidates(core, ff).filter((e) => e.player.id === player.id);
   const any = (ff) => ["bat", "bowl"].some((role) => mine({ ...ff, role }).length);
+  if (!any(view) && (f.venues.length || f.pitches.length < PITCHES.length)) {
+    const loose = { ...view, venues: [], pitches: [...PITCHES] };
+    if (f.venues.length && any({ ...view, venues: [] })) {
+      notes.push(`the Venue filter (no knockout innings at ${f.venues.length === 1 ? esc(venueName(meta, f.venues[0])) : "the grounds picked"})`);
+      view = { ...view, venues: [] };
+    } else if (f.pitches.length < PITCHES.length && any({ ...view, pitches: [...PITCHES] })) {
+      notes.push(`the Pitch filter (no knockout innings on ${f.pitches.map((p) => meta.pitch.labels[p]).join(" or ")} pitches)`);
+      view = { ...view, pitches: [...PITCHES] };
+    } else if (any(loose)) {
+      notes.push("the Pitch and Venue filters (no knockout innings in that selection)");
+      view = loose;
+    }
+  }
   if (!any(view)) {
     const d = defaults(meta, engine.seasons);
     if (any({ ...view, from: d.from, to: d.to })) {
@@ -173,6 +190,8 @@ function focusFor(core, player, f) {
   const built = view === f ? null : build(core, view);
   return { view, built, notes };
 }
+
+const venueName = (meta, key) => meta.pitch.venues.find((v) => v.key === key)?.short_name ?? key;
 
 // --- Markup ------------------------------------------------------------------------
 
@@ -226,6 +245,11 @@ function filterPanel(core, f, built) {
   const seasons = engine.seasons;
   const teams = engine.teamList(f);
   const quadrantNames = meta.quadrants;
+  // Grounds that host matches in the view's competitions and seasons, most matches first.
+  const hosted = new Set(engine.venues);
+  const venues = meta.pitch.venues.filter((v) => hosted.has(v.key)
+    && v.competitions.some((c) => f.comps.includes(c)) && v.seasons[1] >= f.from && v.seasons[0] <= f.to)
+    .sort((a, b) => b.matches - a.matches || a.short_name.localeCompare(b.short_name));
   const check = (name, value, label, checked, extra = "") => `<label class="check"><input type="checkbox"
     name="${name}" value="${esc(value)}" ${checked ? "checked" : ""}>${extra}<span>${esc(label)}</span></label>`;
   const seasonSelect = (name, value) => `<select name="${name}" class="field-select" aria-label="${name === "from" ? "From season" : "To season"}">
@@ -256,6 +280,19 @@ function filterPanel(core, f, built) {
             .map((t) => check("team", t, t, f.teams.includes(t))).join("")}
         </div>
         ${f.teams.length ? `<button type="button" class="text-button" data-clear-teams>Clear ${f.teams.length} selected</button>` : '<span class="hint">None picked: every team.</span>'}
+      </fieldset>
+      <fieldset class="filter-group"><legend>Pitch</legend>
+        ${PITCHES.map((p) => check("pitch", p, meta.pitch.labels[p], f.pitches.includes(p),
+          `<i class="qdot" style="--qc:var(--pitch-${p})"></i>`)).join("")}
+        <span class="hint">By the ground's par before each match. <a href="#/venues">Venue ratings</a></span>
+        <legend class="sub-legend">Venue</legend>
+        <input type="search" class="field-input" data-venue-search placeholder="Filter grounds…" aria-label="Filter the venue list">
+        <div class="team-list venue-list" role="group" aria-label="Venues">
+          ${[...venues.filter((v) => f.venues.includes(v.key)), ...venues.filter((v) => !f.venues.includes(v.key))]
+            .map((v) => check("venue", v.key, v.city ? `${v.short_name} · ${v.city}` : v.short_name, f.venues.includes(v.key),
+              `<i class="qdot" style="--qc:var(--pitch-${v.pitch})"></i>`)).join("")}
+        </div>
+        ${f.venues.length ? `<button type="button" class="text-button" data-clear-venues>Clear ${f.venues.length} selected</button>` : '<span class="hint">None picked: every ground.</span>'}
       </fieldset>
       <fieldset class="filter-group"><legend>Sample size</legend>
         <label class="slider"><span>Min knockout ${f.role === "all" ? "matches" : "innings"} <output data-out="min">${f.min}</output></span>
@@ -329,7 +366,7 @@ function leaderboard(host, shown, f, emptyMessage) {
 }
 
 /** The player and stats the Clutch Card needs, from an engine entry. */
-function cardEntry(entry, built) {
+function cardEntry(entry, built, core, f) {
   const others = built.all.filter((e) => e.player.id === entry.player.id);
   const stats = {};
   for (const e of others) stats[e.competition] = { card: { ...e.card, ko: e.stats } };
@@ -342,6 +379,7 @@ function cardEntry(entry, built) {
     all: entry.card.all,
     bat: entry.card.bat,
     bowl: entry.card.bowl,
+    pitch: pitchEntry(core.engine, f, entry.competition, f.role, entry.player.id),
   };
 }
 
@@ -353,7 +391,9 @@ export function dashboard(app, core, moments, myths, state) {
   const f = parseFilters(state.params, meta, seasons);
   const built = build(core, f);
   const { shown } = built;
-  const emptyMessage = "No players meet these filters.";
+  const emptyMessage = f.venues.length || f.pitches.length < PITCHES.length
+    ? `No players meet these filters. Few players have ${f.min} knockout innings at a handful of grounds or on one kind of pitch: try a lower minimum in Filters.`
+    : "No players meet these filters.";
   const myth = myths?.[0];
   const shownPools = poolsOf(f);
   app.innerHTML = `${controls(f, meta, seasons)}
@@ -403,7 +443,7 @@ export function dashboard(app, core, moments, myths, state) {
   const showCard = (entry) => {
     selection = entry?.key;
     card.innerHTML = entry
-      ? clutchCard(cardEntry(entry, current.built), current.f, meta, { focus: focused ? null : entry.player.slug, computed: true })
+      ? clutchCard(cardEntry(entry, current.built, core, current.f), current.f, meta, { focus: focused ? null : entry.player.slug, computed: true })
       : `<aside class="card"><span class="card-kicker">Clutch Card</span><p class="empty-state">${emptyMessage}</p></aside>`;
     chart?.refresh();
   };
@@ -494,6 +534,8 @@ export function dashboard(app, core, moments, myths, state) {
       apply(defaults(meta, seasons), "[data-reset]");
     } else if (target.hasAttribute("data-clear-teams")) {
       apply({ ...f, teams: [] }, "[data-team-search]");
+    } else if (target.hasAttribute("data-clear-venues")) {
+      apply({ ...f, venues: [] }, "[data-venue-search]");
     }
   };
   app.querySelector(".controls").addEventListener("click", onClick);
@@ -514,16 +556,26 @@ export function dashboard(app, core, moments, myths, state) {
       let to = Number(panel.querySelector('[name="to"]').value);
       if (from > to) [from, to] = el.name === "from" ? [from, from] : [to, to];
       apply({ ...f, from, to }, focusSel);
-    } else if (el.name === "team") apply({ ...f, teams: checked("team") }, focusSel);
+    } else if (el.name === "pitch") {
+      const pitches = checked("pitch");
+      if (!pitches.length) {
+        el.checked = true; // at least one kind of pitch
+        return;
+      }
+      apply({ ...f, pitches }, focusSel);
+    } else if (el.name === "venue") apply({ ...f, venues: checked("venue") }, focusSel);
+    else if (el.name === "team") apply({ ...f, teams: checked("team") }, focusSel);
     else if (el.name === "quad") apply({ ...f, quads: checked("quad") }, focusSel);
     else if (el.name === "min" || el.name === "hl") apply({ ...f, [el.name]: Number(el.value) }, focusSel);
   });
   panel.addEventListener("input", (event) => {
     const el = event.target;
     if (el.type === "range") panel.querySelector(`[data-out="${el.name}"]`).textContent = el.value;
-    if (el.hasAttribute("data-team-search")) {
+    const list = el.hasAttribute("data-team-search") ? ".team-list:not(.venue-list)"
+      : el.hasAttribute("data-venue-search") ? ".venue-list" : null;
+    if (list) {
       const q = el.value.trim().toLowerCase();
-      for (const label of panel.querySelectorAll(".team-list .check")) {
+      for (const label of panel.querySelectorAll(`${list} .check`)) {
         label.hidden = Boolean(q) && !label.textContent.toLowerCase().includes(q);
       }
     }

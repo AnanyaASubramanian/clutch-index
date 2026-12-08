@@ -223,6 +223,7 @@ career as (
 select
     v.venue_id,
     v.venue,
+    v.short_name,
     v.city,
     v.competitions,
     v.first_season,

@@ -4,6 +4,7 @@
 
 export const QUADRANTS = ["big_game_hunter", "rise_to_the_occasion", "flat_track_bully", "quiet_in_big_games"];
 export const ROLES = ["bat", "bowl", "all"];
+export const PITCHES = ["flat", "balanced", "bowler_friendly"];
 export const MIN_INNINGS_MAX = 20;
 export const MIN_HL_MAX = 600;
 
@@ -28,9 +29,13 @@ export function defaults(meta, seasons) {
     min: meta.defaults.min_knockout_innings,
     hl: 0,
     quads: [],
+    pitches: [...PITCHES],
+    venues: [],
   };
 }
 
+const venueKeys = (meta) => meta.pitch.venues.map((v) => v.key);
+const orAll = (picked) => (picked.length ? picked : [...PITCHES]);
 const list = (value) => (value ? value.split(",").filter(Boolean) : []);
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const intIn = (value, lo, hi, fallback) => {
@@ -61,6 +66,8 @@ export function parseFilters(params, meta, seasons) {
     min: intIn(params.get("min"), 1, MIN_INNINGS_MAX, d.min),
     hl: intIn(params.get("hl"), 0, MIN_HL_MAX, d.hl),
     quads: list(params.get("quads")).filter((q) => QUADRANTS.includes(q)),
+    pitches: params.has("pitch") ? orAll(PITCHES.filter((p) => list(params.get("pitch")).includes(p))) : d.pitches,
+    venues: list(params.get("venues")).filter((v) => venueKeys(meta).includes(v)),
   };
 }
 
@@ -77,6 +84,8 @@ export function filtersHash(f, meta, seasons, player) {
   if (f.min !== d.min) params.set("min", f.min);
   if (f.hl !== d.hl) params.set("hl", f.hl);
   if (f.quads.length && f.quads.length < QUADRANTS.length) params.set("quads", f.quads.join(","));
+  if (f.pitches.length < PITCHES.length) params.set("pitch", f.pitches.join(","));
+  if (f.venues.length) params.set("venues", f.venues.join(","));
   if (player) params.set("player", player);
   const query = params.toString();
   return `#/${query ? `?${query}` : ""}`;
@@ -97,10 +106,13 @@ export function activeCount(f, meta, seasons) {
     f.min !== d.min,
     f.hl !== d.hl,
     f.quads.length > 0 && f.quads.length < QUADRANTS.length,
+    f.pitches.length < PITCHES.length,
+    f.venues.length > 0,
   ].filter(Boolean).length;
 }
 
-/** True when the view covers every competition of a pool and every season. */
+/** True when the view covers every competition of a pool, every season, ground and pitch. */
 export const fullPool = (f, meta, seasons, pool) =>
   meta.competitions.filter((c) => c.pool === pool).every((c) => f.comps.includes(c.key))
-  && f.from === seasons[0] && f.to === seasons.at(-1);
+  && f.from === seasons[0] && f.to === seasons.at(-1)
+  && !f.venues.length && f.pitches.length === PITCHES.length;

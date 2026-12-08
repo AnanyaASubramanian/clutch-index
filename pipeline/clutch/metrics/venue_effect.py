@@ -77,6 +77,25 @@ def summary(table: pd.DataFrame) -> dict:
     }
 
 
+def movers(table: pd.DataFrame, names: dict[str, str], n: int = TOP_N) -> list[dict]:
+    """The biggest movers in the default view, for the Method page."""
+    d = table[table.split == "playoff"].head(n)
+    return [
+        {
+            "player_id": r.player_id,
+            "name": names.get(r.player_id, r.player_id),
+            "pool": r.pool,
+            "role": r.role,
+            "innings": int(r.innings),
+            "index_without_venue": round(float(r.index_nv), 1),
+            "index": round(float(r.index), 1),
+            "share_flat": round(float(r.share_flat), 3),
+            "share_bowler_friendly": round(float(r.share_bowler_friendly), 3),
+        }
+        for r in d.itertuples()
+    ]
+
+
 def markdown(table: pd.DataFrame) -> str:
     d = table[table.split == "playoff"]
     s = summary(table)

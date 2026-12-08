@@ -110,7 +110,9 @@ export function quadrant(host, points, state, { focus = null, centre = null, sel
       ["Team / role", `${esc(latestTeam(p.player, p.competition) || POOL_LABEL[p.competition])} · ${ROLE[state.role]}`],
       ["Competition", POOL_LABEL[p.competition]],
       ["League WPA / innings", pct(p.x)], ["Knockout WPA / innings", pct(p.y)],
-      [p.stats.per === "match" ? "Knockout matches" : "Knockout innings", p.stats.innings], ["Clutch Index", p.stats.clutch_index],
+      [p.stats.per === "match" ? "Knockout matches" : "Knockout innings", p.stats.innings],
+      ...(p.flatShare == null || Number.isNaN(p.flatShare) ? [] : [["Knockout balls on flat pitches", prob(p.flatShare)]]),
+      ["Clutch Index", p.stats.clutch_index],
     ]), event);
     marks.on("pointerenter pointermove focus", tip).on("pointerleave blur", hideTooltip);
     marks.append("circle").attr("class", "ring").attr("r", 9);

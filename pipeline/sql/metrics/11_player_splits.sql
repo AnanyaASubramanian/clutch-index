@@ -95,6 +95,8 @@ group by all;
 -- credibility weights need.
 --   bucket  L league / group games, P playoff where the loser survives (Qualifier 1,
 --           Super Four), E elimination playoff, O anything else (2010 third-place game)
+--   venue_id, pitch  the ground and its pre-match label (sql/08_pitch.sql), for the site's
+--           Pitch and Venue filters and the Clutch Card's flat vs tough pitches tile
 create or replace table player_cells as
 select
     player_id,
@@ -102,6 +104,8 @@ select
     competition,
     season,
     team,
+    m.venue_id,
+    pb.pitch,
     case when stage = 'league' then 'L'
          when stage = 'playoff' and is_elimination then 'E'
          when stage = 'playoff' then 'P'
@@ -118,7 +122,8 @@ select
     coalesce(sum(runs) filter (where high_leverage), 0) as hl_runs,
     count(*) filter (where not high_leverage and faced) as ll_balls_faced,
     coalesce(sum(runs) filter (where not high_leverage), 0) as ll_runs
-from player_balls
+from player_balls pb
+join (select match_id, venue_id from matches) m using (match_id)
 group by all;
 
 -- Matches played in any role, per the same keys: the all-rounder view's denominator.
@@ -128,10 +133,13 @@ select
     competition,
     season,
     team,
+    m.venue_id,
+    pb.pitch,
     case when stage = 'league' then 'L'
          when stage = 'playoff' and is_elimination then 'E'
          when stage = 'playoff' then 'P'
          else 'O' end                                   as bucket,
     count(distinct match_id)                           as matches
-from player_balls
+from player_balls pb
+join (select match_id, venue_id from matches) m using (match_id)
 group by all;

@@ -17,6 +17,7 @@ REPORT_VIEWS = {
     "knockout_sample_sizes.csv": "report_knockout_sample_sizes",
     "edition_stages.csv": "report_edition_stages",
     "venue_mapping.csv": "report_venue_mapping",
+    "venue_ratings.csv": "report_venue_ratings",
 }
 
 SUMMARY_SECTIONS = {
@@ -89,6 +90,7 @@ def write_reports(con: duckdb.DuckDBPyConnection, reports_dir: Path = config.REP
 
     log_editions(con)
     log_venues(con)
+    log_pitches(con)
     unclassified = con.execute("select count(*) from report_unclassified_matches").fetchone()[0]
     if unclassified:
         log.warning(
@@ -130,6 +132,25 @@ def log_venues(con: duckdb.DuckDBPyConnection) -> None:
     """).fetchall()
     for venue, names in rows:
         log.info("  %s <- %s", venue, names)
+
+
+def log_pitches(con: duckdb.DuckDBPyConnection) -> None:
+    """Log the pitch-label cutoffs and how many matches got each label."""
+    low, high = con.execute("select * from pitch_cutoffs").fetchone()
+    counts = dict(
+        con.execute(
+            "select pitch, count(*) from match_pitch where not is_excluded group by 1"
+        ).fetchall()
+    )
+    log.info(
+        "Pitch labels (venue run rate vs era): bowler-friendly below %+.1f%% (%d matches), "
+        "flat above %+.1f%% (%d), balanced between (%d); reports/venue_ratings.csv",
+        100 * (low - 1),
+        counts.get("bowler_friendly", 0),
+        100 * (high - 1),
+        counts.get("flat", 0),
+        counts.get("balanced", 0),
+    )
 
 
 def summarize(con: duckdb.DuckDBPyConnection) -> str:

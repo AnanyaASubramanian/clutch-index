@@ -88,6 +88,24 @@ Afghanistan, or for any Afghanistan game at the 2022 and 2025 Asia Cups.
   Cup T20 together). International players count toward the spread and percentiles at 3
   knockout innings (IPL: 6), since a tournament has only a few knockouts.
 
+### Venues and pitches
+
+- **One id per ground.** City suffixes are stripped and renamed grounds merged
+  (`sql/07_venues.sql`, [`seeds/venue_aliases.csv`](pipeline/seeds/venue_aliases.csv));
+  every mapping is in `reports/venue_mapping.csv`.
+- **Par score** (`sql/08_pitch.sql`): the first-innings total to expect at a ground in
+  that era. It is the era's par times a venue factor: how freely runs came at the ground
+  (run rate over both innings, as a share of its era's) in its last 40 completed matches
+  *before that day*, shrunk toward the average (`n / (n + 15)`), so a ground with little
+  history sits near average. Dividing by the era takes out rising scores (Impact Player
+  seasons) and the gap between competitions.
+- **Labels:** Flat / Balanced / Bowler-friendly by terciles of the factor over all
+  matches. Grounds differ less than people think: about ±5% between the extremes,
+  against about ±19% from one match to the next, so the middle third spans only
+  -1.2% to +1.1%. `reports/venue_ratings.csv` ranks every ground as it stands today.
+- **Conditions:** how a match actually scored against its par (runs per over). Known
+  only afterwards, so it is for analysis, never a model input.
+
 ### Rain-affected and incomplete matches
 
 The rule: **a ball is used for win probability only if we know the innings length, and in

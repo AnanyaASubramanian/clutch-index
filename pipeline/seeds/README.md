@@ -59,8 +59,10 @@ Grounds that have been renamed, so their matches count as one venue
 (`sql/07_venues.sql`). `name` is the Cricsheet venue name with everything after the first
 comma removed (the city or district), `venue` is the name to use. City suffixes and city
 spellings (Bangalore / Bengaluru) are handled by that rule and need no row here. The
-Sardar Patel Stadium, Motera is deliberately not merged with the Narendra Modi Stadium: it
-was demolished and rebuilt. Every mapping is listed in `reports/venue_mapping.csv`.
+Sardar Patel Stadium, Motera is merged into the Narendra Modi Stadium although the ground
+was rebuilt, because Cricsheet already files the 2015 games on the old ground under the
+new name (the pitch rating only reads a venue's last 40 matches, so they age out). Every
+mapping is listed in `reports/venue_mapping.csv`.
 
 ## `dl_revisions.csv`
 

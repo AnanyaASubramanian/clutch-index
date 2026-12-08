@@ -9,8 +9,9 @@
 -- A name that needs neither is 'exact'. Every raw name -> venue mapping is written to
 -- reports/venue_mapping.csv for review.
 --
--- Not merged: the Sardar Patel Stadium, Motera (IPL 2010-14) was demolished and rebuilt
--- as the Narendra Modi Stadium (from 2021), with new pitches, so they stay two venues.
+-- The Sardar Patel Stadium, Motera was rebuilt as the Narendra Modi Stadium. It is merged,
+-- as Cricsheet already files the 2015 games on the old ground under the new name; the pitch
+-- rating reads only a venue's last 40 matches, so the old ground's games have aged out.
 --
 --   venue_map   raw (venue, city) -> venue_id, and the rule that mapped it
 --   venues      one row per venue: display name, city, matches, competitions, seasons
@@ -79,7 +80,7 @@ with city as (
     where raw_city is not null
     qualify row_number() over (
         partition by venue_id
-        order by last_season desc, raw_venue like '%' || raw_city desc, matches desc, raw_city
+        order by last_season desc, raw_venue like '%, ' || raw_city desc, matches desc, raw_city
     ) = 1
 ),
 comps as (

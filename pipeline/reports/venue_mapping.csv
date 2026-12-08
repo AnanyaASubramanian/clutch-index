@@ -17,8 +17,8 @@ central-broward-regional-park-stadium-turf-ground,Central Broward Regional Park 
 darren-sammy-national-cricket-stadium,Darren Sammy National Cricket Stadium,Gros Islet,"Beausejour Stadium, Gros Islet, St Lucia",St Lucia,seed_alias,Renamed in 2016,9,2010,2010,T20WC
 darren-sammy-national-cricket-stadium,Darren Sammy National Cricket Stadium,Gros Islet,"Darren Sammy National Cricket Stadium, Gros Islet, St Lucia",Gros Islet,strip_suffix,,5,2024,2024,T20WC
 diamond-oval,Diamond Oval,Kimberley,"Diamond Oval, Kimberley",Kimberley,strip_suffix,,3,2009,2009,IPL
-dr-dy-patil-sports-academy,Dr DY Patil Sports Academy,Mumbai,"Dr DY Patil Sports Academy, Navi Mumbai",Mumbai,strip_suffix,,28,2008,2022,IPL
-dr-dy-patil-sports-academy,Dr DY Patil Sports Academy,Mumbai,"Dr DY Patil Sports Academy, Navi Mumbai",Navi Mumbai,strip_suffix,,9,2022,2022,IPL
+dr-dy-patil-sports-academy,Dr DY Patil Sports Academy,Navi Mumbai,"Dr DY Patil Sports Academy, Navi Mumbai",Mumbai,strip_suffix,,28,2008,2022,IPL
+dr-dy-patil-sports-academy,Dr DY Patil Sports Academy,Navi Mumbai,"Dr DY Patil Sports Academy, Navi Mumbai",Navi Mumbai,strip_suffix,,9,2022,2022,IPL
 dubai-international-cricket-stadium,Dubai International Cricket Stadium,Dubai,Dubai International Cricket Stadium,,exact,,33,2014,2020,IPL
 dubai-international-cricket-stadium,Dubai International Cricket Stadium,Dubai,Dubai International Cricket Stadium,Dubai,exact,,43,2021,2025,ASIA_CUP IPL T20WC
 eden-gardens,Eden Gardens,Kolkata,"Eden Gardens, Kolkata",Kolkata,strip_suffix,,118,2008,2026,IPL T20WC
@@ -44,6 +44,7 @@ maharashtra-cricket-association-stadium,Maharashtra Cricket Association Stadium,
 mahinda-rajapaksa-international-cricket-stadium,Mahinda Rajapaksa International Cricket Stadium,Hambantota,"Mahinda Rajapaksa International Cricket Stadium, Sooriyawewa, Hambantota",Hambantota,strip_suffix,,3,2012,2012,T20WC
 mangaung-oval,Mangaung Oval,Bloemfontein,"Mangaung Oval, Bloemfontein",Bloemfontein,strip_suffix,,2,2009,2009,IPL
 melbourne-cricket-ground,Melbourne Cricket Ground,Melbourne,Melbourne Cricket Ground,Melbourne,exact,,4,2022,2022,T20WC
+narendra-modi-stadium,Narendra Modi Stadium,Ahmedabad,"Sardar Patel Stadium, Motera, Ahmedabad",Ahmedabad,seed_alias,"Motera, renamed in 2021 after a rebuild; Cricsheet already files the 2015 games under the new name",8,2010,2014,IPL
 narendra-modi-stadium,Narendra Modi Stadium,Ahmedabad,"Narendra Modi Stadium, Ahmedabad",Ahmedabad,strip_suffix,,51,2015,2026,IPL T20WC
 nassau-county-international-cricket-stadium,Nassau County International Cricket Stadium,New York,"Nassau County International Cricket Stadium, New York",New York,strip_suffix,,8,2024,2024,T20WC
 nehru-stadium,Nehru Stadium,Kochi,"Nehru Stadium, Kochi",Kochi,strip_suffix,,5,2011,2011,IPL
@@ -57,7 +58,6 @@ punjab-cricket-association-is-bindra-stadium,Punjab Cricket Association IS Bindr
 punjab-cricket-association-is-bindra-stadium,Punjab Cricket Association IS Bindra Stadium,Chandigarh,"Punjab Cricket Association IS Bindra Stadium, Mohali, Chandigarh",Chandigarh,strip_suffix,,33,2015,2023,IPL T20WC
 r-premadasa-stadium,R Premadasa Stadium,Colombo,"R Premadasa Stadium, Colombo",Colombo,strip_suffix,,20,2012,2026,T20WC
 rajiv-gandhi-international-stadium,Rajiv Gandhi International Stadium,Hyderabad,"Rajiv Gandhi International Stadium, Uppal",Hyderabad,strip_suffix,,90,2008,2026,IPL
-sardar-patel-stadium,Sardar Patel Stadium,Ahmedabad,"Sardar Patel Stadium, Motera, Ahmedabad",Ahmedabad,strip_suffix,,8,2010,2014,IPL
 saurashtra-cricket-association-stadium,Saurashtra Cricket Association Stadium,Rajkot,"Saurashtra Cricket Association Stadium, Rajkot",Rajkot,strip_suffix,,10,2016,2017,IPL
 sawai-mansingh-stadium,Sawai Mansingh Stadium,Jaipur,"Sawai Mansingh Stadium, Jaipur",Jaipur,strip_suffix,,68,2008,2026,IPL
 shaheed-veer-narayan-singh-international-stadium,Shaheed Veer Narayan Singh International Stadium,Raipur,"Shaheed Veer Narayan Singh International Stadium, Raipur",Raipur,strip_suffix,,8,2013,2026,IPL

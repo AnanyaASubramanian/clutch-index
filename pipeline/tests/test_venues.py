@@ -38,7 +38,20 @@ def test_city_suffixes_and_renames_collapse_to_one_venue(build_db):
     assert con.execute("select count(*) from matches where venue_id is null").fetchone() == (0,)
 
 
-def test_rebuilt_ground_stays_separate(build_db):
+def test_city_named_in_the_ground_wins_a_tie(build_db):
+    # Same season, so neither city is more recent; Cricsheet's "Mumbai" is more common.
+    name = "Dr DY Patil Sports Academy, Navi Mumbai"
+    con = build_db(
+        {
+            "1": two_innings_match(venue=name, city="Mumbai", date="2022-04-01", season=2022),
+            "2": two_innings_match(venue=name, city="Mumbai", date="2022-04-02", season=2022),
+            "3": two_innings_match(venue=name, city="Navi Mumbai", date="2022-04-03", season=2022),
+        }
+    )
+    assert con.execute("select city, matches from venues").fetchone() == ("Navi Mumbai", 3)
+
+
+def test_rebuilt_motera_is_one_venue(build_db):
     con = _venues(
         build_db,
         [
@@ -46,4 +59,6 @@ def test_rebuilt_ground_stays_separate(build_db):
             ("Narendra Modi Stadium, Ahmedabad", "Ahmedabad"),
         ],
     )
-    assert con.execute("select count(*) from venues").fetchone() == (2,)
+    assert con.execute("select venue_id, matches from venues").fetchall() == [
+        ("narendra-modi-stadium", 2)
+    ]

@@ -55,6 +55,29 @@ def brier_interval(
     return float(lo), float(hi)
 
 
+def brier_difference(
+    p_a: np.ndarray,
+    p_b: np.ndarray,
+    y: np.ndarray,
+    match_ids: np.ndarray,
+    n_boot: int = 1000,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Brier(a) - Brier(b) with a 95% interval, resampling whole matches (paired: both
+    models are scored on the same resampled matches)."""
+    codes, uniq = pd.factorize(np.asarray(match_ids))
+    y = np.asarray(y, dtype=float)
+    d = (np.asarray(p_a) - y) ** 2 - (np.asarray(p_b) - y) ** 2
+    d_sum = np.bincount(codes, weights=d, minlength=len(uniq))
+    count = np.bincount(codes, minlength=len(uniq)).astype(float)
+    rng = np.random.default_rng(seed)
+    draws = rng.integers(0, len(uniq), size=(n_boot, len(uniq)))
+    w = np.stack([np.bincount(r, minlength=len(uniq)) for r in draws])
+    boot = (w @ d_sum) / (w @ count)
+    lo, hi = np.quantile(boot, [0.025, 0.975])
+    return float(d.mean()), float(lo), float(hi)
+
+
 def score(p: np.ndarray, y: np.ndarray, match_ids: np.ndarray) -> dict:
     lo, hi = brier_interval(p, y, match_ids)
     return {

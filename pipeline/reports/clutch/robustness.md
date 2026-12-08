@@ -12,17 +12,20 @@ the rankings would move if the knockouts had gone slightly differently.
 
 | View | Role | Players | Spearman, all | Spearman, top 25 | Spearman, top 10 | Top 25 shared | Quadrant changes | Median / max index change | Resampling: top-25 Spearman, median (10th pct) |
 |---|---|---|---|---|---|---|---|---|---|
-| All playoffs | Batters | 64 | 0.999 | 0.989 | 0.976 | 25/25 | 0 | 0.4 / 2.5 | 0.33 (0.10) |
-| All playoffs | Bowlers | 40 | 0.999 | 0.998 | 0.988 | 25/25 | 0 | 0.2 / 2.6 | 0.61 (0.41) |
-| Knockouts only | Batters | 44 | 0.999 | 0.998 | 0.988 | 25/25 | 2 | 0.4 / 3.0 | 0.47 (0.26) |
-| Knockouts only | Bowlers | 28 | 0.998 | 0.998 | 0.988 | 25/25 | 0 | 0.5 / 1.4 | 0.69 (0.48) |
+| All playoffs | Batters | 64 | 0.999 | 0.994 | 0.964 | 25/25 | 2 | 0.4 / 2.2 | 0.34 (0.08) |
+| All playoffs | Bowlers | 40 | 0.998 | 0.993 | 0.988 | 25/25 | 1 | 0.2 / 1.3 | 0.60 (0.38) |
+| Knockouts only | Batters | 44 | 0.999 | 0.997 | 1.000 | 25/25 | 2 | 0.3 / 2.1 | 0.47 (0.25) |
+| Knockouts only | Bowlers | 28 | 0.998 | 0.998 | 1.000 | 25/25 | 0 | 0.4 / 1.1 | 0.69 (0.47) |
 
 ## Players who change quadrant
 
 | View | Player | Role | Final model | Out of season | Knockout / league WPA per innings (final) |
 |---|---|---|---|---|---|
-| Knockouts only | WP Saha | bat | Quiet in Big Games | Rises to the Occasion | -0.0002 / -0.0179 |
-| Knockouts only | YBK Jaiswal | bat | Flat-Track Bully | Big-Game Hunter | -0.0002 / +0.0121 |
+| Knockouts only | F du Plessis | bat | Quiet in Big Games | Flat-Track Bully | -0.0041 / -0.0002 |
+| Knockouts only | SS Iyer | bat | Rises to the Occasion | Big-Game Hunter | +0.0104 / -0.0003 |
+| All playoffs | F du Plessis | bat | Rises to the Occasion | Big-Game Hunter | +0.0104 / -0.0002 |
+| All playoffs | SS Iyer | bat | Quiet in Big Games | Flat-Track Bully | -0.0000 / -0.0003 |
+| All playoffs | YS Chahal | bowl | Flat-Track Bully | Big-Game Hunter | -0.0001 / +0.0198 |
 
 ## Biggest movers: all playoffs
 
@@ -32,16 +35,16 @@ player's total disagreement comes from first-innings balls.
 
 | Player | Role | KO inns | Index (final → out of season) | Rank | Biggest match | Its share | 1st-inns share |
 |---|---|---|---|---|---|---|---|
-| B Kumar | bowl | 15 | 71.6 → 69.0 (+2.6) | 10 → 10 | 2018 Qualifier 1, Sunrisers Hyderabad v Chennai Super Kings (chase, +0.064 WPA) | 53% | 10% |
-| Shubman Gill | bat | 14 | 69.0 → 71.5 (-2.5) | 4 → 3 | 2023 Qualifier 2, Gujarat Titans v Mumbai Indians (1st innings, -0.025 WPA) | 32% | 48% |
-| F du Plessis | bat | 15 | 58.8 → 60.7 (-1.9) | 13 → 13 | 2018 Qualifier 1, Sunrisers Hyderabad v Chennai Super Kings (chase, -0.041 WPA) | 52% | 13% |
-| RM Patidar | bat | 7 | 85.5 → 83.6 (+1.9) | 1 → 1 | 2026 Qualifier 1, Royal Challengers Bengaluru v Gujarat Titans (1st innings, +0.018 WPA) | 56% | 99% |
-| B Sai Sudharsan | bat | 6 | 52.8 → 54.6 (-1.8) | 21 → 17 | 2023 Final, Gujarat Titans v Chennai Super Kings (1st innings, -0.015 WPA) | 52% | 77% |
-| VR Iyer | bat | 7 | 64.1 → 65.6 (-1.5) | 7 → 7 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, -0.010 WPA) | 40% | 2% |
-| DA Miller | bat | 6 | 62.9 → 64.1 (-1.3) | 9 → 9 | 2022 Qualifier 1, Rajasthan Royals v Gujarat Titans (chase, -0.019 WPA) | 66% | 7% |
-| V Kohli | bat | 19 | 32.3 → 33.5 (-1.2) | 50 → 50 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, -0.015 WPA) | 35% | 34% |
-| M Prasidh Krishna | bowl | 9 | 34.7 → 33.7 (+1.0) | 38 → 38 | 2022 Qualifier 1, Rajasthan Royals v Gujarat Titans (chase, +0.032 WPA) | 45% | 46% |
-| DR Smith | bat | 11 | 60.5 → 61.4 (-0.9) | 12 → 12 | 2012 Eliminator, Chennai Super Kings v Mumbai Indians (chase, -0.011 WPA) | 22% | 19% |
+| RM Patidar | bat | 7 | 85.2 → 83.0 (+2.2) | 2 → 2 | 2026 Qualifier 1, Royal Challengers Bengaluru v Gujarat Titans (1st innings, +0.017 WPA) | 47% | 95% |
+| Washington Sundar | bat | 6 | 32.1 → 30.6 (+1.5) | 53 → 57 | 2017 Final, Mumbai Indians v Rising Pune Supergiant (chase, +0.049 WPA) | 84% | 4% |
+| Shubman Gill | bat | 14 | 71.7 → 73.2 (-1.4) | 4 → 3 | 2023 Qualifier 2, Gujarat Titans v Mumbai Indians (1st innings, -0.023 WPA) | 33% | 49% |
+| B Sai Sudharsan | bat | 6 | 53.6 → 54.9 (-1.3) | 19 → 17 | 2023 Final, Gujarat Titans v Chennai Super Kings (1st innings, -0.013 WPA) | 46% | 67% |
+| B Kumar | bowl | 15 | 69.6 → 68.3 (+1.3) | 10 → 11 | 2018 Qualifier 1, Sunrisers Hyderabad v Chennai Super Kings (chase, +0.032 WPA) | 39% | 11% |
+| VR Iyer | bat | 7 | 65.9 → 67.1 (-1.2) | 6 → 5 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, -0.007 WPA) | 28% | 4% |
+| DA Miller | bat | 6 | 63.6 → 64.6 (-1.0) | 9 → 8 | 2022 Qualifier 1, Rajasthan Royals v Gujarat Titans (chase, -0.018 WPA) | 60% | 6% |
+| V Kohli | bat | 19 | 32.8 → 33.7 (-0.9) | 52 → 50 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, -0.012 WPA) | 27% | 25% |
+| JH Kallis | bat | 6 | 30.2 → 29.4 (+0.8) | 58 → 58 | 2010 Semi-final, Mumbai Indians v Royal Challengers Bangalore (chase, +0.008 WPA) | 39% | 27% |
+| M Prasidh Krishna | bowl | 9 | 33.3 → 32.5 (+0.7) | 38 → 38 | 2022 Qualifier 1, Rajasthan Royals v Gujarat Titans (chase, +0.026 WPA) | 39% | 47% |
 
 ## Biggest movers: knockouts only
 
@@ -51,13 +54,13 @@ player's total disagreement comes from first-innings balls.
 
 | Player | Role | KO inns | Index (final → out of season) | Rank | Biggest match | Its share | 1st-inns share |
 |---|---|---|---|---|---|---|---|
-| Shubman Gill | bat | 11 | 77.8 → 80.8 (-3.0) | 2 → 2 | 2023 Qualifier 2, Gujarat Titans v Mumbai Indians (1st innings, -0.025 WPA) | 36% | 55% |
-| V Kohli | bat | 15 | 31.0 → 32.5 (-1.5) | 41 → 41 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, -0.015 WPA) | 40% | 33% |
-| B Kumar | bowl | 11 | 78.4 → 77.0 (+1.4) | 5 → 6 | 2018 Qualifier 2, Sunrisers Hyderabad v Kolkata Knight Riders (chase, +0.009 WPA) | 18% | 14% |
-| TA Boult | bowl | 11 | 75.3 → 74.0 (+1.2) | 7 → 7 | 2024 Eliminator, Royal Challengers Bengaluru v Rajasthan Royals (1st innings, +0.014 WPA) | 41% | 56% |
-| DJ Bravo | bowl | 12 | 42.7 → 41.5 (+1.2) | 27 → 28 | 2012 Final, Chennai Super Kings v Kolkata Knight Riders (chase, +0.015 WPA) | 41% | 29% |
-| F du Plessis | bat | 11 | 44.7 → 45.8 (-1.1) | 19 → 19 | 2019 Qualifier 2, Delhi Capitals v Chennai Super Kings (chase, -0.005 WPA) | 17% | 34% |
-| AR Patel | bowl | 7 | 69.1 → 68.0 (+1.1) | 9 → 9 | 2014 Qualifier 2, Kings XI Punjab v Chennai Super Kings (chase, +0.008 WPA) | 49% | 2% |
-| Mohammed Siraj | bowl | 8 | 46.3 → 45.2 (+1.0) | 26 → 26 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, +0.009 WPA) | 26% | 17% |
-| SV Samson | bat | 8 | 13.2 → 14.2 (-1.0) | 43 → 43 | 2024 Qualifier 2, Sunrisers Hyderabad v Rajasthan Royals (chase, -0.004 WPA) | 22% | 18% |
-| PP Chawla | bowl | 8 | 62.4 → 61.3 (+1.0) | 13 → 13 | 2023 Qualifier 2, Gujarat Titans v Mumbai Indians (1st innings, +0.009 WPA) | 41% | 72% |
+| Shubman Gill | bat | 11 | 80.6 → 82.7 (-2.1) | 2 → 2 | 2023 Qualifier 2, Gujarat Titans v Mumbai Indians (1st innings, -0.023 WPA) | 41% | 61% |
+| V Kohli | bat | 15 | 31.1 → 32.3 (-1.3) | 41 → 41 | 2026 Final, Gujarat Titans v Royal Challengers Bengaluru (chase, -0.012 WPA) | 33% | 28% |
+| DJ Bravo | bowl | 12 | 40.4 → 39.3 (+1.1) | 27 → 28 | 2012 Final, Chennai Super Kings v Kolkata Knight Riders (chase, +0.016 WPA) | 48% | 22% |
+| AR Patel | bowl | 7 | 66.4 → 65.5 (+0.9) | 9 → 9 | 2014 Qualifier 2, Kings XI Punjab v Chennai Super Kings (chase, +0.007 WPA) | 47% | 1% |
+| JJ Bumrah | bowl | 7 | 81.0 → 80.1 (+0.9) | 4 → 4 | 2025 Qualifier 2, Mumbai Indians v Punjab Kings (chase, +0.008 WPA) | 26% | 20% |
+| SV Samson | bat | 8 | 14.4 → 15.2 (-0.8) | 43 → 43 | 2018 Eliminator, Kolkata Knight Riders v Rajasthan Royals (chase, +0.003 WPA) | 27% | 28% |
+| M Vijay | bat | 7 | 73.4 → 74.1 (-0.7) | 3 → 3 | 2012 Qualifier 2, Chennai Super Kings v Delhi Daredevils (1st innings, -0.024 WPA) | 54% | 88% |
+| DR Smith | bat | 8 | 41.3 → 42.0 (-0.7) | 27 → 27 | 2012 Eliminator, Chennai Super Kings v Mumbai Indians (chase, -0.010 WPA) | 28% | 5% |
+| JA Morkel | bowl | 10 | 87.8 → 87.2 (+0.7) | 3 → 3 | 2012 Eliminator, Chennai Super Kings v Mumbai Indians (chase, +0.004 WPA) | 16% | 15% |
+| MM Sharma | bowl | 7 | 46.0 → 45.3 (+0.6) | 24 → 25 | 2023 Final, Gujarat Titans v Chennai Super Kings (chase, +0.007 WPA) | 38% | 34% |

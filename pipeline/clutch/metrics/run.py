@@ -12,7 +12,7 @@ import pandas as pd
 
 from clutch import build, config, export
 from clutch.competitions import TRAINING_COMPETITION, competitions
-from clutch.metrics import robustness
+from clutch.metrics import robustness, venue_effect
 from clutch.metrics.clutch_index import (
     DEFAULT_MIN_INNINGS,
     HIGH_LEVERAGE,
@@ -35,7 +35,7 @@ INNINGS_NAMES = {1: "1st innings", 2: "chase"}
 
 def load_tables(con: duckdb.DuckDBPyConnection, pool: str = "ipl"):
     pb = con.execute(
-        "select match_id, player_id, role, stage, is_elimination, wpa, wpa_oos "
+        "select match_id, player_id, role, stage, is_elimination, wpa, wpa_oos, wpa_nv, pitch "
         "from player_balls where pool = ?",
         [pool],
     ).df()
@@ -231,7 +231,7 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
     # balls were never in training, so their final and out-of-season win probabilities
     # are the same. The knockout resampling behind each player's index range runs for
     # every pool.
-    tables, params, splits = [], {}, []
+    tables, params, splits, venue_tables = [], {}, [], []
     cmp = None
     training_pool = competitions()[TRAINING_COMPETITION].pool
     for pool, min_innings in MIN_INNINGS.items():
@@ -251,6 +251,11 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
             _, ranges = robustness.bootstrap_rank_stability(
                 pb, ps, pm, index.table, min_innings=min_innings, talent_pool=TALENT_POOL[pool]
             )
+        venue_tables.append(
+            venue_effect.compare(index.table, pb, ps, names, min_innings, TALENT_POOL[pool]).assign(
+                pool=pool
+            )
+        )
         table = index.table.merge(ranges, on=["player_id", "role", "split"], how="left")
         tables.append(table.assign(pool=pool))
         params[pool] = index.params
@@ -258,11 +263,19 @@ def build_metrics(db_path: Path = config.DB_PATH, out_dir: Path = config.SITE_DA
     combined = IndexResult(pd.concat(tables, ignore_index=True), params)
     disagreement = model_disagreement(con)
     write_reports(combined.table, cmp, disagreement, names)
+    venue = pd.concat(venue_tables, ignore_index=True).sort_values(
+        ["change", "player_id", "role", "split"],
+        key=lambda c: -c.abs() if c.name == "change" else c,
+        kind="stable",
+    )
+    venue.round(5).to_csv(REPORT_DIR / "venue_effect.csv", index=False)
+    (REPORT_DIR / "venue_effect.md").write_text(venue_effect.markdown(venue))
 
     card = json.loads((config.REPORTS_DIR / "model" / "model_card.json").read_text())
     extra = {
         "model": card,
         "robustness": method_page_summary(cmp, disagreement),
+        "venue_effect": venue_effect.summary(venue),
     }
     export.export_all(con, combined, pd.concat(splits, ignore_index=True), extra, out_dir)
     con.close()

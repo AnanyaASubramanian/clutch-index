@@ -38,7 +38,8 @@ def con(build_db):
         create table ball_wp as
         select match_id, innings_no, ball_seq,
                0.5::double as wp_before, 0.5 + 0.01 * ball_seq::double as wp_after,
-               0.5::double as wp_before_oos, 0.5 + 0.02 * ball_seq::double as wp_after_oos
+               0.5::double as wp_before_oos, 0.5 + 0.02 * ball_seq::double as wp_after_oos,
+               0.5::double as wp_before_nv, 0.5 + 0.02 * ball_seq::double as wp_after_nv
         from wp_states
     """)
     c.execute("""

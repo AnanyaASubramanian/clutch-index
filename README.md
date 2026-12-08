@@ -103,6 +103,7 @@ Afghanistan, or for any Afghanistan game at the 2022 and 2025 Asia Cups.
   matches. Grounds differ less than people think: about ±5% between the extremes,
   against about ±19% from one match to the next, so the middle third spans only
   -1.2% to +1.1%. `reports/venue_ratings.csv` ranks every ground as it stands today.
+- **In the model:** the par goes into both win-probability models (see below).
 - **Conditions:** how a match actually scored against its par (runs per over). Known
   only afterwards, so it is for analysis, never a model input.
 
@@ -137,8 +138,13 @@ Every ball gets a win probability before and after it is bowled. In plain terms:
   the break.
 - **Era-adjusted runs:** scoring has risen from about 160 to about 195 per innings since the
   early 2010s, so runs are rescaled to a common scale, like adjusting prices for inflation.
-- **Context-neutral by design:** the model doesn't know the teams, venue or players, so
-  WPA credits what a player did relative to an average side in the same situation.
+- **Venue par:** each ground's par (above) is one more input, so a run on a slow pitch
+  counts for a little more than the same run on a flat one. It makes no measurable
+  difference to accuracy, and moves Clutch Indexes by under 1 point on average (3 at most):
+  [with vs without](pipeline/reports/model/README.md#the-venue-input-with-vs-without),
+  [who moved](pipeline/reports/clutch/venue_effect.md).
+- **Team-neutral by design:** the model doesn't know the teams or players, so WPA credits
+  what a player did relative to an average side in the same situation.
 
 Tested on seasons the model never saw (2025–26), with leave-one-season-out checks
 for every playoff game and close death-overs chase. Full details, results and the

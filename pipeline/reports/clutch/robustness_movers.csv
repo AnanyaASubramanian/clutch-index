@@ -1,21 +1,21 @@
 split,name,player_id,role,knockout_innings,index,index_oos,change,wpa,wpa_oos,rank,rank_oos,quadrant,quadrant_oos,biggest_match,biggest_match_innings,biggest_match_diff,biggest_match_share,first_innings_share,total_diff
-playoff,B Kumar,2e81a32d,bowl,15,71.5536,68.9539,2.5996,0.6398,0.5453,10,10,big_game_hunter,big_game_hunter,"2018 Qualifier 1, Sunrisers Hyderabad v Chennai Super Kings",2,0.0636,0.53,0.0984,0.0946
-playoff,Shubman Gill,b4b99816,bat,14,68.9874,71.5006,-2.5132,0.5933,0.653,4,3,big_game_hunter,big_game_hunter,"2023 Qualifier 2, Gujarat Titans v Mumbai Indians",1,-0.0254,0.319,0.4794,-0.0598
-playoff,F du Plessis,3355b542,bat,15,58.8049,60.746,-1.941,0.4017,0.454,13,13,big_game_hunter,big_game_hunter,"2018 Qualifier 1, Sunrisers Hyderabad v Chennai Super Kings",2,-0.0407,0.5242,0.1291,-0.0523
-playoff,RM Patidar,c740ea83,bat,7,85.5096,83.5705,1.9391,0.7356,0.7052,1,1,rise_to_the_occasion,rise_to_the_occasion,"2026 Qualifier 1, Royal Challengers Bengaluru v Gujarat Titans",1,0.0178,0.5566,0.9865,0.0303
-playoff,B Sai Sudharsan,d5130a30,bat,6,52.7834,54.633,-1.8497,0.1995,0.2214,21,17,big_game_hunter,big_game_hunter,"2023 Final, Gujarat Titans v Chennai Super Kings",1,-0.0148,0.5247,0.7723,-0.0219
-playoff,VR Iyer,a24be938,bat,7,64.0772,65.6056,-1.5284,0.3938,0.417,7,7,rise_to_the_occasion,rise_to_the_occasion,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,-0.0098,0.4036,0.0229,-0.0232
-playoff,DA Miller,d67d5f00,bat,6,62.8631,64.1344,-1.2713,0.4352,0.4597,9,9,big_game_hunter,big_game_hunter,"2022 Qualifier 1, Rajasthan Royals v Gujarat Titans",2,-0.0195,0.659,0.0661,-0.0246
-playoff,V Kohli,ba607b88,bat,19,32.2908,33.54,-1.2492,-0.3898,-0.3641,50,50,flat_track_bully,flat_track_bully,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,-0.0152,0.3509,0.3361,-0.0258
-playoff,M Prasidh Krishna,85e0cf10,bowl,9,34.6579,33.6757,0.9822,-0.6919,-0.7264,38,38,quiet_in_big_games,quiet_in_big_games,"2022 Qualifier 1, Rajasthan Royals v Gujarat Titans",2,0.0323,0.4457,0.4618,0.0346
-playoff,DR Smith,35205dfc,bat,11,60.4552,61.371,-0.9158,0.3952,0.4139,12,12,big_game_hunter,big_game_hunter,"2012 Eliminator, Chennai Super Kings v Mumbai Indians",2,-0.0106,0.216,0.193,-0.0187
-elimination,Shubman Gill,b4b99816,bat,11,77.7947,80.7574,-2.9627,0.7149,0.7809,2,2,big_game_hunter,big_game_hunter,"2023 Qualifier 2, Gujarat Titans v Mumbai Indians",1,-0.0254,0.3629,0.5452,-0.066
-elimination,V Kohli,ba607b88,bat,15,31.0131,32.5465,-1.5334,-0.3881,-0.3621,41,41,flat_track_bully,flat_track_bully,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,-0.0152,0.4004,0.3256,-0.026
-elimination,B Kumar,2e81a32d,bowl,11,78.3972,77.0241,1.3732,0.644,0.617,5,6,big_game_hunter,big_game_hunter,"2018 Qualifier 2, Sunrisers Hyderabad v Kolkata Knight Riders",2,0.009,0.1836,0.1357,0.027
-elimination,TA Boult,a818c1be,bowl,11,75.2825,74.0411,1.2414,0.4794,0.4585,7,7,big_game_hunter,big_game_hunter,"2024 Eliminator, Royal Challengers Bengaluru v Rajasthan Royals",1,0.0144,0.409,0.5604,0.0209
-elimination,DJ Bravo,87e562a9,bowl,12,42.6905,41.5007,1.1897,-0.4025,-0.4316,27,28,flat_track_bully,flat_track_bully,"2012 Final, Chennai Super Kings v Kolkata Knight Riders",2,0.0151,0.4069,0.2893,0.0292
-elimination,F du Plessis,3355b542,bat,11,44.6692,45.7777,-1.1085,0.0167,0.0354,19,19,flat_track_bully,flat_track_bully,"2019 Qualifier 2, Delhi Capitals v Chennai Super Kings",2,-0.0045,0.1708,0.3403,-0.0187
-elimination,AR Patel,2e171977,bowl,7,69.0826,67.9802,1.1024,0.2699,0.2543,9,9,big_game_hunter,big_game_hunter,"2014 Qualifier 2, Kings XI Punjab v Chennai Super Kings",2,0.008,0.4908,0.0236,0.0156
-elimination,Mohammed Siraj,2f49c897,bowl,8,46.2756,45.2353,1.0403,-0.2816,-0.3011,26,26,flat_track_bully,flat_track_bully,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,0.0085,0.2632,0.1701,0.0195
-elimination,SV Samson,a4cc73aa,bat,8,13.1568,14.1786,-1.0218,-0.7618,-0.7568,43,43,quiet_in_big_games,quiet_in_big_games,"2024 Qualifier 2, Sunrisers Hyderabad v Rajasthan Royals",2,-0.0039,0.2249,0.1791,-0.0049
-elimination,PP Chawla,98ae73b1,bowl,8,62.3618,61.341,1.0209,0.1509,0.1329,13,13,big_game_hunter,big_game_hunter,"2023 Qualifier 2, Gujarat Titans v Mumbai Indians",1,0.009,0.4122,0.7183,0.0181
+playoff,RM Patidar,c740ea83,bat,7,85.2148,83.0121,2.2027,0.7208,0.6892,2,2,rise_to_the_occasion,rise_to_the_occasion,"2026 Qualifier 1, Royal Challengers Bengaluru v Gujarat Titans",1,0.0168,0.4665,0.9534,0.0316
+playoff,Washington Sundar,f19ccfad,bat,6,32.0589,30.5714,1.4876,-0.2744,-0.3147,53,57,quiet_in_big_games,quiet_in_big_games,"2017 Final, Mumbai Indians v Rising Pune Supergiant",2,0.0488,0.8375,0.0356,0.0403
+playoff,Shubman Gill,b4b99816,bat,14,71.7225,73.1692,-1.4467,0.6459,0.6852,4,3,big_game_hunter,big_game_hunter,"2023 Qualifier 2, Gujarat Titans v Mumbai Indians",1,-0.0233,0.3276,0.4881,-0.0393
+playoff,B Sai Sudharsan,d5130a30,bat,6,53.6047,54.8857,-1.281,0.1965,0.214,19,17,big_game_hunter,big_game_hunter,"2023 Final, Gujarat Titans v Chennai Super Kings",1,-0.0134,0.4593,0.6722,-0.0175
+playoff,B Kumar,2e81a32d,bowl,15,69.5843,68.3228,1.2615,0.5887,0.5443,10,11,big_game_hunter,big_game_hunter,"2018 Qualifier 1, Sunrisers Hyderabad v Chennai Super Kings",2,0.0325,0.3928,0.1146,0.0444
+playoff,VR Iyer,a24be938,bat,7,65.9251,67.1067,-1.1816,0.4118,0.433,6,5,rise_to_the_occasion,rise_to_the_occasion,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,-0.0065,0.2841,0.0359,-0.0213
+playoff,DA Miller,d67d5f00,bat,6,63.6059,64.6119,-1.0059,0.4382,0.4609,9,8,big_game_hunter,big_game_hunter,"2022 Qualifier 1, Rajasthan Royals v Gujarat Titans",2,-0.0184,0.5964,0.0601,-0.0227
+playoff,V Kohli,ba607b88,bat,19,32.7676,33.6731,-0.9055,-0.3958,-0.3765,52,50,flat_track_bully,flat_track_bully,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,-0.0117,0.2687,0.2488,-0.0193
+playoff,JH Kallis,86dc8f2e,bat,6,30.1736,29.4126,0.761,-0.2177,-0.237,58,58,quiet_in_big_games,quiet_in_big_games,"2010 Semi-final, Mumbai Indians v Royal Challengers Bangalore",2,0.0076,0.3927,0.2695,0.0193
+playoff,M Prasidh Krishna,85e0cf10,bowl,9,33.2522,32.547,0.7053,-0.6903,-0.7235,38,38,quiet_in_big_games,quiet_in_big_games,"2022 Qualifier 1, Rajasthan Royals v Gujarat Titans",2,0.0259,0.3931,0.4741,0.0332
+elimination,Shubman Gill,b4b99816,bat,11,80.573,82.6541,-2.081,0.7572,0.8083,2,2,big_game_hunter,big_game_hunter,"2023 Qualifier 2, Gujarat Titans v Mumbai Indians",1,-0.0233,0.4122,0.6141,-0.0511
+elimination,V Kohli,ba607b88,bat,15,31.0558,32.321,-1.2653,-0.4073,-0.3848,41,41,flat_track_bully,flat_track_bully,"2026 Final, Gujarat Titans v Royal Challengers Bengaluru",2,-0.0117,0.328,0.284,-0.0225
+elimination,DJ Bravo,87e562a9,bowl,12,40.3607,39.3084,1.0523,-0.4165,-0.4468,27,28,flat_track_bully,flat_track_bully,"2012 Final, Chennai Super Kings v Kolkata Knight Riders",2,0.0163,0.4809,0.224,0.0303
+elimination,AR Patel,2e171977,bowl,7,66.4424,65.519,0.9234,0.249,0.2337,9,9,big_game_hunter,big_game_hunter,"2014 Qualifier 2, Kings XI Punjab v Chennai Super Kings",2,0.0073,0.4717,0.0072,0.0153
+elimination,JJ Bumrah,462411b3,bowl,7,80.9649,80.0735,0.8914,0.6257,0.6139,4,4,big_game_hunter,big_game_hunter,"2025 Qualifier 2, Mumbai Indians v Punjab Kings",2,0.0078,0.2574,0.205,0.0118
+elimination,SV Samson,a4cc73aa,bat,8,14.4267,15.1773,-0.7506,-0.7505,-0.7483,43,43,quiet_in_big_games,quiet_in_big_games,"2018 Eliminator, Kolkata Knight Riders v Rajasthan Royals",2,0.003,0.265,0.284,-0.0022
+elimination,M Vijay,4b57e452,bat,7,73.3724,74.1154,-0.7429,0.5232,0.5381,3,3,rise_to_the_occasion,rise_to_the_occasion,"2012 Qualifier 2, Chennai Super Kings v Delhi Daredevils",1,-0.0245,0.544,0.8755,-0.0149
+elimination,DR Smith,35205dfc,bat,8,41.2793,41.994,-0.7148,-0.0507,-0.0423,27,27,flat_track_bully,flat_track_bully,"2012 Eliminator, Chennai Super Kings v Mumbai Indians",2,-0.0102,0.2832,0.0486,-0.0084
+elimination,JA Morkel,c3d35165,bowl,10,87.8228,87.1625,0.6603,0.9312,0.9255,3,3,rise_to_the_occasion,rise_to_the_occasion,"2012 Eliminator, Chennai Super Kings v Mumbai Indians",2,0.0041,0.1568,0.1453,0.0056
+elimination,MM Sharma,759ac88f,bowl,7,45.9664,45.3181,0.6483,-0.2437,-0.2588,24,25,flat_track_bully,flat_track_bully,"2023 Final, Gujarat Titans v Chennai Super Kings",2,0.0072,0.3797,0.337,0.0151

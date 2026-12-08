@@ -61,6 +61,9 @@ select
     w.wp_after,
     w.wp_after - w.wp_before                         as wpa,
     w.wp_after_oos - w.wp_before_oos                 as wpa_oos,
+    -- from the same model without the venue input (what the venue adjustment changed)
+    w.wp_after_nv - w.wp_before_nv                   as wpa_nv,
+    p.pitch,
     l.leverage,
     coalesce(o.player_out_id, case when b.wides = 0 then b.batter_id end)
                                                      as batting_credit_id
@@ -68,6 +71,7 @@ from balls b
 join ball_wp w       using (match_id, innings_no, ball_seq)
 join ball_leverage l using (match_id, innings_no, ball_seq)
 left join outs o     using (match_id, innings_no, ball_seq)
+join match_pitch p   using (match_id)
 join competition_info ci on ci.competition = b.competition;
 
 create or replace table player_balls as
@@ -80,6 +84,7 @@ with ledger as (
            bowling_team                                     as opponent,
            case when batting_credit_id = batter_id then wpa else 0 end     as credit,
            case when batting_credit_id = batter_id then wpa_oos else 0 end as credit_oos,
+           case when batting_credit_id = batter_id then wpa_nv else 0 end  as credit_nv,
            runs_batter                                      as runs,
            wides = 0                                        as faced,
            coalesce(player_out_id = batter_id, false)       as dismissal
@@ -87,20 +92,21 @@ with ledger as (
     where wides = 0 or player_out_id = batter_id
     union all
     -- Non-striker dismissed (run out, obstructing the field): the swing is theirs.
-    select *, non_striker_id, 'bat', batting_team, bowling_team, wpa, wpa_oos, 0, false, true
+    select *, non_striker_id, 'bat', batting_team, bowling_team, wpa, wpa_oos, wpa_nv,
+           0, false, true
     from ball_wpa
     where player_out_id = non_striker_id
     union all
     -- Bowler: every ball, charged the opposite swing. Runs conceded exclude byes,
     -- leg-byes and penalty runs, as in the official bowling figures.
-    select *, bowler_id, 'bowl', bowling_team, batting_team, -wpa, -wpa_oos,
+    select *, bowler_id, 'bowl', bowling_team, batting_team, -wpa, -wpa_oos, -wpa_nv,
            runs_total - byes - legbyes - penalty, is_legal, bowler_wicket
     from ball_wpa
 )
 select
     match_id, innings_no, ball_seq, season, match_date, competition, pool, stage, is_elimination,
-    player_id, role, team, opponent, credit as wpa, credit_oos as wpa_oos,
-    leverage, runs, faced, dismissal,
+    player_id, role, team, opponent, credit as wpa, credit_oos as wpa_oos, credit_nv as wpa_nv,
+    pitch, leverage, runs, faced, dismissal,
     leverage >= getvariable('high_leverage') as high_leverage
 from ledger
 where player_id is not null;

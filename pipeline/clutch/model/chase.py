@@ -13,6 +13,7 @@ from sklearn.preprocessing import StandardScaler
 
 from clutch.model.features import (
     CHASE,
+    CHASE_VENUE,
     RATE_PRIOR_BALLS,
     chase_states_before,
     expand_ties,
@@ -40,15 +41,17 @@ class ChaseModel:
                             can learn curves without ever claiming, say, that needing
                             more runs makes a chase easier
 
-    All three use era-adjusted runs unless use_era=False.
+    All three use era-adjusted runs unless use_era=False, and the venue's par unless
+    use_venue=False (see features.py).
     """
 
     kind: str = "logistic_curved"
     use_era: bool = True
     params: dict = field(default_factory=dict)
+    use_venue: bool = True
 
     def __post_init__(self) -> None:
-        self.spec = CHASE
+        self.spec = CHASE_VENUE if self.use_venue else CHASE
         if self.kind in ("logistic", "logistic_curved"):
             self.model = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=2000))
         elif self.kind == "gbm":
@@ -83,6 +86,16 @@ class ChaseModel:
         else:
             self.model.fit(self._x(X), y, sample_weight=w)
         return self
+
+    def venue_coefficient(self) -> float | None:
+        """The logistic model's weight on venue_runs, per era-adjusted run, or None.
+
+        Must be positive: a flatter pitch can only help the chasing side."""
+        if self.kind == "gbm" or not self.use_venue:
+            return None
+        scaler, lr = self.model[0], self.model[-1]
+        i = self.spec.names.index("venue_runs")  # spec columns come first in _x
+        return float(lr.coef_[0][i] / scaler.scale_[i])
 
     def predict_states(self, X: pd.DataFrame) -> np.ndarray:
         """P(win) for live states. Callers handle finished chases (see wp.py)."""

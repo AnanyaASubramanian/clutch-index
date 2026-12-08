@@ -37,6 +37,7 @@ from clutch.model.chase import ChaseModel
 from clutch.model.features import (
     FIRST_INNINGS,
     FIRST_INNINGS_SPREAD,
+    FIRST_INNINGS_VENUE,
     FeatureSpec,
     chase_frame,
     era_scale,
@@ -56,7 +57,11 @@ ChasePredictor = Callable[[pd.DataFrame], np.ndarray]
 
 
 def chase_start_wp(
-    predict_states: ChasePredictor, finals: np.ndarray, era_par: np.ndarray, chase_balls: np.ndarray
+    predict_states: ChasePredictor,
+    finals: np.ndarray,
+    era_par: np.ndarray,
+    chase_balls: np.ndarray,
+    venue_factor: np.ndarray | float = 1.0,
 ) -> np.ndarray:
     """P(chasing side wins) at the start of a chase of ``final + 1``.
 
@@ -65,18 +70,21 @@ def chase_start_wp(
 
     ``finals`` has shape (n,) or (n, k): one or several possible first-innings totals per
     row. Evaluates the chase model once on a grid of totals 0..MAX_TOTAL for each
-    distinct (era, chase length) and interpolates, instead of calling it n*k times.
+    distinct (era, chase length, venue) and interpolates, instead of calling it n*k times.
     """
     finals = np.asarray(finals, dtype=float)
     squeeze = finals.ndim == 1
     if squeeze:
         finals = finals[:, None]
 
-    keys = np.column_stack([np.asarray(era_par, float), np.asarray(chase_balls, float)])
+    era_par = np.asarray(era_par, float)
+    venue = np.broadcast_to(np.asarray(venue_factor, float), era_par.shape)
+    keys = np.column_stack([era_par, np.asarray(chase_balls, float), venue])
     uniq, inverse = np.unique(keys, axis=0, return_inverse=True)
     totals = np.arange(MAX_TOTAL + 1, dtype=float)
     era_grid = np.repeat(uniq[:, 0], len(totals))
     balls_grid = np.repeat(uniq[:, 1], len(totals))
+    venue_grid = np.repeat(uniq[:, 2], len(totals))
     target_grid = np.tile(totals + 1, len(uniq))
     states = chase_frame(
         target_grid,
@@ -85,6 +93,7 @@ def chase_start_wp(
         np.zeros(len(target_grid)),
         np.zeros(len(target_grid)),
         era_grid,
+        venue_grid,
     )
     grid = predict_states(states).reshape(len(uniq), len(totals))
 
@@ -98,13 +107,16 @@ def chase_start_wp(
 
 
 def rate_terms(X: pd.DataFrame) -> np.ndarray:
-    """Smooth terms in balls left, wickets in hand and (if present) the run rate so far."""
+    """Smooth terms in balls left, wickets in hand and (if present) the run rate so far
+    and the venue's log par factor."""
     log_balls = np.log(X.balls_remaining.to_numpy(float).clip(min=1))
     wickets = X.wickets_in_hand.to_numpy(float)
     log_wickets = np.log1p(wickets)
     rate = X.current_rate.to_numpy(float) if "current_rate" in X else np.zeros(len(X))
+    venue = [X.venue_log.to_numpy(float)] if "venue_log" in X else []
     return np.column_stack(
         [
+            *venue,
             log_balls,
             wickets,
             wickets**2,
@@ -163,9 +175,10 @@ class ProjectedScoreModel:
     chase: ChaseModel
     use_era: bool = True
     n_quantiles: int = 41
+    use_venue: bool = True
 
     def __post_init__(self) -> None:
-        self.spec = FIRST_INNINGS
+        self.spec = FIRST_INNINGS_VENUE if self.use_venue else FIRST_INNINGS
         self.spread_spec = FIRST_INNINGS_SPREAD
         self.mean_model = RateModel(monotone_wickets=True)
         self.spread_model = RateModel()
@@ -222,8 +235,15 @@ class ProjectedScoreModel:
             totals,
             df.era_par.to_numpy(),
             df.scheduled_balls.to_numpy(),
+            np.asarray(first_innings_states(df, when).venue_factor, float),
         )
         return 1.0 - chase_wp.mean(axis=1)
+
+    def venue_coefficient(self) -> float | None:
+        """The forecast's weight on log venue factor, per unit (runs scale as factor^b)."""
+        if not self.use_venue:
+            return None
+        return float(self.mean_model.model.coef_[0] / self.mean_model.scale[0])
 
 
 @dataclass

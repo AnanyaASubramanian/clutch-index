@@ -1,7 +1,8 @@
 -- 09_wp_states: inputs for the win-probability models.
 --
 --   wp_states   one row per in-scope ball: game state before and after it, plus the label
--- The era (match_era) comes from 08_pitch.sql.
+-- The era (match_era) and the venue's pre-match par factor (match_pitch) come from
+-- 08_pitch.sql. Only the factor goes in: the match's own conditions are known only after it.
 
 create or replace table wp_states as
 select
@@ -18,6 +19,8 @@ select
     b.batter_id,
     b.bowler_id,
     e.era_par,
+    p.venue_factor,
+    p.pitch,
     b.scheduled_balls,
     b.target_runs,
     m.inn1_runs,
@@ -35,4 +38,5 @@ select
 from balls b
 join matches m using (match_id)
 join match_era e using (match_id)
+join match_pitch p using (match_id)
 where b.in_wp_scope;

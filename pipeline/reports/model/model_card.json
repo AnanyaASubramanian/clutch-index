@@ -8,23 +8,29 @@
   "matches": 1227,
   "chase_model": "era-adjusted logistic regression with curvature terms",
   "phase_calibration": {
-    "a_start": 0.012718907697305229,
-    "c_start": -0.08157102352517126,
-    "a_end": 0.052038548987140644,
-    "c_end": -0.4446087262533228
+    "a_start": 0.01592988816893268,
+    "c_start": -0.09462174801483686,
+    "a_end": 0.04490151168542893,
+    "c_end": -0.43512080261654007
   },
   "first_innings_model": "projected score through the chase model",
+  "venue_input": {
+    "chase": "venue_runs = (venue factor - 1) x 160 x balls left / 120",
+    "first_innings": "log(venue factor) in the runs-per-ball forecast",
+    "chase_per_venue_run": 0.0324,
+    "first_innings_exponent": 0.8691
+  },
   "world_cup_check": {
-    "matches": 328,
-    "balls": 74859,
+    "matches": 363,
+    "balls": 82985,
     "calibration_error": {
       "chase": {
-        "world_cups": 0.0148,
-        "ipl": 0.0066
+        "world_cups": 0.011,
+        "ipl": 0.0087
       },
       "first_innings": {
-        "world_cups": 0.0589,
-        "ipl": 0.012
+        "world_cups": 0.0489,
+        "ipl": 0.0125
       }
     }
   }

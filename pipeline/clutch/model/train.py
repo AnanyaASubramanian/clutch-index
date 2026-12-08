@@ -42,7 +42,7 @@ from clutch.competitions import TRAINING_COMPETITION
 from clutch.model import plots
 from clutch.model.calibration import ChasePhaseCalibration
 from clutch.model.chase import ChaseModel
-from clutch.model.evaluate import reliability, score
+from clutch.model.evaluate import brier, brier_difference, ece, reliability, score
 from clutch.model.first_innings import DirectFirstInningsModel, ProjectedScoreModel
 from clutch.model.wp import WinProbability
 
@@ -71,6 +71,9 @@ MODEL_PATH = MODEL_DIR / "win_probability.joblib"
 # Leave-one-season-out win probabilities for the training balls, kept with the model so
 # `make score` can rebuild ball_wp (e.g. after adding a competition) without refitting.
 LOSO_PATH = MODEL_DIR / "ipl_loso_wp.parquet"
+# The same model without the venue input: the export rebuilds the index from it to show
+# what the venue adjustment changed.
+NO_VENUE_PATH = MODEL_DIR / "win_probability_no_venue.joblib"
 
 
 def load_states(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
@@ -88,11 +91,19 @@ PRODUCTION = "Logistic + curvature + phase calibration"
 
 
 def fit(
-    train: pd.DataFrame, use_era: bool = True, chase_kind: str = "logistic_curved"
+    train: pd.DataFrame,
+    use_era: bool = True,
+    chase_kind: str = "logistic_curved",
+    use_venue: bool = True,
 ) -> WinProbability:
-    chase = ChaseModel(chase_kind, use_era).fit(train[train.innings_no == 2])
-    first = ProjectedScoreModel(chase, use_era).fit(train[train.innings_no == 1])
+    chase = ChaseModel(chase_kind, use_era, use_venue=use_venue).fit(train[train.innings_no == 2])
+    first = ProjectedScoreModel(chase, use_era, use_venue=use_venue).fit(
+        train[train.innings_no == 1]
+    )
     return WinProbability(chase, first)
+
+
+NO_VENUE = ", no venue"
 
 
 def close_death_chase(df: pd.DataFrame) -> pd.Series:
@@ -151,6 +162,14 @@ def run_forward(df: pd.DataFrame, res: Results) -> None:
         if kind == "logistic_curved":
             first = ProjectedScoreModel(chase).fit(tr1)
             res.add(exp, "Projected score", t1, first.predict(t1))
+    no_venue = ChaseModel("logistic_curved", use_venue=False).fit(tr2)
+    res.add(exp, CHASE_LABELS["logistic_curved"] + NO_VENUE, t2, no_venue.predict(t2))
+    res.add(
+        exp,
+        "Projected score" + NO_VENUE,
+        t1,
+        ProjectedScoreModel(no_venue, use_venue=False).fit(tr1).predict(t1),
+    )
     no_era = ChaseModel("logistic_curved", use_era=False).fit(tr2)
     res.add(exp, "Logistic + curvature, no era", t2, no_era.predict(t2))
     res.add(
@@ -183,7 +202,9 @@ def _fit_calibration(raw: np.ndarray, chase_df: pd.DataFrame) -> ChasePhaseCalib
     )
 
 
-def run_loso(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def run_loso(
+    df: pd.DataFrame, use_venue: bool = True, comparisons: bool = True
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Out-of-season predictions for every ball.
 
     Pass 1: for each season, fit on all other seasons and predict it (production model
@@ -191,21 +212,26 @@ def run_loso(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     Pass 2 (nested): for each season, fit the phase calibration on the pass-1 chase
     predictions of the *other* seasons, and apply it to this season.
 
-    Returns (production predictions, comparison chase predictions).
+    Returns (production predictions, comparison chase predictions). With
+    comparisons=False only the production chase model's raw predictions are returned.
     """
     seasons = sorted(df.season.unique())
     chase_rows = df.innings_no == 2
     compare = pd.DataFrame(index=df.index[chase_rows], columns=list(CHASE_LABELS), dtype=float)
     models: dict[int, WinProbability] = {}
     for season in seasons:
-        log.info("  LOSO: holding out %s", season)
+        log.info("  LOSO%s: holding out %s", "" if use_venue else NO_VENUE, season)
         train, held = df[df.season != season], df[df.season == season]
         tr2, held2 = train[train.innings_no == 2], held[held.innings_no == 2]
-        models[season] = fit(train)
+        models[season] = fit(train, use_venue=use_venue)
         production_chase = models[season].chase
         compare.loc[held2.index, CHASE_LABELS["logistic_curved"]] = production_chase.predict(held2)
+        if not comparisons:
+            continue
         for kind in ("logistic", "gbm"):
-            compare.loc[held2.index, CHASE_LABELS[kind]] = ChaseModel(kind).fit(tr2).predict(held2)
+            compare.loc[held2.index, CHASE_LABELS[kind]] = (
+                ChaseModel(kind, use_venue=use_venue).fit(tr2).predict(held2)
+            )
 
     chase_df = df[chase_rows]
     raw = compare[CHASE_LABELS["logistic_curved"]].to_numpy()
@@ -217,7 +243,13 @@ def run_loso(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.concat(out).loc[df.index], compare
 
 
-def score_loso(df: pd.DataFrame, oos: pd.DataFrame, compare: pd.DataFrame, res: Results) -> None:
+def score_loso(
+    df: pd.DataFrame,
+    oos: pd.DataFrame,
+    compare: pd.DataFrame,
+    res: Results,
+    oos_no_venue: pd.DataFrame | None = None,
+) -> None:
     exp = "leave-one-season-out"
     for name, select in SUBSETS.items():
         mask = select(df)
@@ -227,6 +259,9 @@ def score_loso(df: pd.DataFrame, oos: pd.DataFrame, compare: pd.DataFrame, res: 
                 continue
             model = PRODUCTION if inn == 2 else "Projected score"
             res.add(exp, model, part, oos.loc[part.index, "wp_before"].to_numpy(), subset=name)
+            if oos_no_venue is not None:
+                p = oos_no_venue.loc[part.index, "wp_before"].to_numpy()
+                res.add(exp, model + NO_VENUE, part, p, subset=name)
             if inn == 2:
                 for label in CHASE_LABELS.values():
                     res.add(
@@ -395,7 +430,7 @@ def write_reports(res: Results, games: list[dict]) -> None:
     )
 
 
-def score_unseen(df: pd.DataFrame, pred: pd.DataFrame, res: Results) -> None:
+def score_unseen(df: pd.DataFrame, pred: pd.DataFrame, res: Results, suffix: str = "") -> None:
     """Calibration on competitions the model never trained on."""
     for name in ("all balls", "close chase, overs 16-20", "playoff matches"):
         mask = SUBSETS[name](df)
@@ -403,8 +438,55 @@ def score_unseen(df: pd.DataFrame, pred: pd.DataFrame, res: Results) -> None:
             part = df[mask & (df.innings_no == inn)]
             if part.empty:
                 continue
-            model = PRODUCTION if inn == 2 else "Projected score"
+            model = (PRODUCTION if inn == 2 else "Projected score") + suffix
             res.add(ICC_CHECK, model, part, pred.loc[part.index, "wp_before"].to_numpy(), name)
+
+
+# The with/without venue table: where the Clutch Index needs the model most.
+VENUE_SUBSETS = {
+    "all balls": SUBSETS["all balls"],
+    "2023+ seasons": SUBSETS["2023+ seasons"],
+    "high leverage: close chase, overs 16-20": close_death_chase,
+    "playoff matches": SUBSETS["playoff matches"],
+}
+
+
+def venue_comparison(
+    df: pd.DataFrame,
+    with_venue: pd.DataFrame,
+    without: pd.DataFrame,
+    label: str,
+) -> list[dict]:
+    """Brier and calibration error with and without the venue input, on the same balls,
+    with a paired match-bootstrap interval on the Brier difference."""
+    rows = []
+    for name, select in VENUE_SUBSETS.items():
+        mask = select(df)
+        for inn in (1, 2):
+            part = df[mask & (df.innings_no == inn)]
+            if part.empty:
+                continue
+            y = part.label.to_numpy()
+            a = with_venue.loc[part.index, "wp_before"].to_numpy(float)
+            b = without.loc[part.index, "wp_before"].to_numpy(float)
+            diff, lo, hi = brier_difference(a, b, y, part.match_id.to_numpy())
+            rows.append(
+                {
+                    "test": label,
+                    "innings": INNINGS_NAME[inn],
+                    "subset": name,
+                    "matches": int(part.match_id.nunique()),
+                    "balls": int(len(part)),
+                    "brier_without": brier(b, y),
+                    "brier_with": brier(a, y),
+                    "brier_change": diff,
+                    "brier_change_lo": lo,
+                    "brier_change_hi": hi,
+                    "ece_without": ece(b, y),
+                    "ece_with": ece(a, y),
+                }
+            )
+    return rows
 
 
 def unseen_summary(res: Results) -> dict | None:
@@ -428,7 +510,11 @@ def unseen_summary(res: Results) -> dict | None:
 
 
 def write_ball_wp(
-    con: duckdb.DuckDBPyConnection, df: pd.DataFrame, final: pd.DataFrame, oos: pd.DataFrame
+    con: duckdb.DuckDBPyConnection,
+    df: pd.DataFrame,
+    final: pd.DataFrame,
+    oos: pd.DataFrame,
+    no_venue: pd.DataFrame,
 ) -> None:
     out = pd.DataFrame(
         {
@@ -439,6 +525,8 @@ def write_ball_wp(
             "wp_after": final.wp_after.astype(float),
             "wp_before_oos": oos.wp_before.astype(float),
             "wp_after_oos": oos.wp_after.astype(float),
+            "wp_before_nv": no_venue.wp_before.astype(float),
+            "wp_after_nv": no_venue.wp_after.astype(float),
         }
     )
     con.register("ball_wp_df", out)
@@ -461,7 +549,8 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
     run_era_stress(df, res)
     log.info("Leave-one-season-out")
     oos, compare = run_loso(df)
-    score_loso(df, oos, compare, res)
+    oos_nv, compare_nv = run_loso(df, use_venue=False, comparisons=False)
+    score_loso(df, oos, compare, res, oos_no_venue=oos_nv)
 
     log.info("Fitting final model on all seasons")
     final_model = fit(df)
@@ -469,8 +558,31 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
         compare[CHASE_LABELS["logistic_curved"]].to_numpy(), df[df.innings_no == 2]
     )
     final = final_model.predict(df)
+    no_venue_model = fit(df, use_venue=False)
+    no_venue_model.calibration = _fit_calibration(
+        compare_nv[CHASE_LABELS["logistic_curved"]].to_numpy(), df[df.innings_no == 2]
+    )
+    coefficients = {
+        "chase_per_venue_run": final_model.chase.venue_coefficient(),
+        "first_innings_exponent": final_model.first.venue_coefficient(),
+    }
+    log.info(
+        "Venue: chase logit +%.4f per extra par run to come; first-innings runs scale "
+        "as factor^%.2f",
+        coefficients["chase_per_venue_run"],
+        coefficients["first_innings_exponent"],
+    )
+    if min(coefficients.values()) <= 0:
+        raise RuntimeError(f"Venue effect has the wrong sign: {coefficients}")
+
+    log.info("Forward test with and without venue")
+    train, test = df[df.season <= TRAIN_END], df[df.season.isin(TEST_SEASONS)]
+    fwd = {v: fit(train, use_venue=v).predict(test) for v in (True, False)}
+    comparison = venue_comparison(test, fwd[True], fwd[False], "forward: train ≤2024, test 2025–26")
+    comparison += venue_comparison(df, oos, oos_nv, "leave-one-season-out")
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(final_model, MODEL_PATH)
+    joblib.dump(no_venue_model, NO_VENUE_PATH)
     loso = pd.DataFrame(
         {
             "match_id": df.match_id,
@@ -488,11 +600,20 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
     if len(unseen):
         log.info("Scoring %d World Cup matches the model never saw", unseen.match_id.nunique())
         score_unseen(unseen, unseen_wp, res)
+        unseen_nv = no_venue_model.predict(unseen)
+        score_unseen(unseen, unseen_nv, res, NO_VENUE)
+        comparison += venue_comparison(unseen, unseen_wp, unseen_nv, ICC_CHECK)
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(comparison).to_csv(
+        REPORT_DIR / "venue_comparison.csv", index=False, float_format="%.5f"
+    )
+    everything = pd.concat([df, unseen], ignore_index=True)
     write_ball_wp(
         con,
-        pd.concat([df, unseen], ignore_index=True),
+        everything,
         pd.concat([final, unseen_wp], ignore_index=True),
         pd.concat([oos, unseen_wp], ignore_index=True),
+        no_venue_model.predict(everything),
     )
 
     write_reports(res, famous_game_curves(df, oos, con))
@@ -506,6 +627,11 @@ def train_all(db_path: Path = config.DB_PATH) -> None:
                 "chase_model": "era-adjusted logistic regression with curvature terms",
                 "phase_calibration": vars(final_model.calibration),
                 "first_innings_model": "projected score through the chase model",
+                "venue_input": {
+                    "chase": "venue_runs = (venue factor - 1) x 160 x balls left / 120",
+                    "first_innings": "log(venue factor) in the runs-per-ball forecast",
+                    **{k: round(v, 4) for k, v in coefficients.items()},
+                },
                 "world_cup_check": unseen_summary(res),
             },
             indent=2,
@@ -524,7 +650,7 @@ def score_all(db_path: Path = config.DB_PATH) -> None:
     the same final and out-of-season values `make model` wrote; if any of them is new
     (a new IPL season), the model has to be retrained instead.
     """
-    if not (MODEL_PATH.exists() and LOSO_PATH.exists()):
+    if not (MODEL_PATH.exists() and LOSO_PATH.exists() and NO_VENUE_PATH.exists()):
         raise FileNotFoundError("No saved model: run `make model` first.")
     con = duckdb.connect(str(db_path))
     states = load_states(con)
@@ -551,5 +677,5 @@ def score_all(db_path: Path = config.DB_PATH) -> None:
     )
     for comp, part in states[~trained].groupby("competition"):
         log.info("Scored %d %s matches the model never saw", part.match_id.nunique(), comp)
-    write_ball_wp(con, states, pred, oos)
+    write_ball_wp(con, states, pred, oos, joblib.load(NO_VENUE_PATH).predict(states))
     con.close()

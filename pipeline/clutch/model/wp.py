@@ -47,6 +47,7 @@ class WinProbability:
                 end.score_after.to_numpy(),
                 end.era_par.to_numpy(),
                 end.scheduled_balls.to_numpy(),
+                end.venue_factor.to_numpy() if "venue_factor" in end else 1.0,
             )
         return after
 
